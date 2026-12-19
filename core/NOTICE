@@ -1,0 +1,64 @@
+LumaPod Core Engine (lumapod/core)
+Copyright (C) 2026 Cherub (https://github.com/AiCherub)
+
+This module is free software: you can redistribute it and/or modify it
+under the terms of the GNU General Public License as published by the
+Free Software Foundation, version 3 (GPL-3.0-only). The full license
+text is in LICENSE (and ../LICENSE).
+
+Modification Notice (GPLv3 Section 5):
+This core engine is derived from and refactored based on saundo
+(Copyright 2026 daikaiyu, GPL-3.0-only) in 2026, adding the unified
+core/api controller, C-ABI and mobile bridges, external PCM capture
+source, and HomePod Sound Glow ambient lighting engine.
+
+------------------------------------------------------------------------
+Upstream Projects and Ported Components
+------------------------------------------------------------------------
+
+saundo
+Copyright 2026 daikaiyu
+Licensed under the GNU General Public License, version 3 (GPL-3.0-only).
+https://github.com/4202217/saundo
+The full license text is in LICENSE.
+
+airplay2-sender-cpp
+Copyright (c) Andreas Wendorf
+Licensed under the Apache License, Version 2.0.
+https://github.com/akustikrausch/airplay2-sender-cpp
+The full license text is in LICENSES/Apache-2.0.txt.
+
+  Ported/derived files in core/:
+  - engine/airplay/crypto/{aead,bplist,digest,kdf,keys,srp}.go
+    (SPDX-License-Identifier: Apache-2.0)
+  - engine/airplay/crypto/tlv8.go (HomeKit TLV8 codec)
+  - engine/airplay/alac/encoder.go (uncompressed ALAC frame layout)
+  - engine/airplay/sender/sender.go (protocol sequence reference,
+    SPDX-License-Identifier: Apache-2.0)
+
+pyatv
+Copyright (c) 2020 Pierre Ståhl
+Licensed under the MIT License.
+https://github.com/postlund/pyatv
+The full license text is in LICENSES/MIT-pyatv.txt.
+
+AirFlash
+Copyright (C) 2026 AirFlash contributors
+Dual-licensed under the GNU General Public License, version 3 or later,
+and a commercial license. This project uses the GPLv3 option.
+https://github.com/Ding-Kyoma/AirFlash
+
+  Ported files in core/:
+  - engine/capture/capture_windows.go (WASAPI shared-mode loopback
+    capture approach, ported from native/airflash-engine/src/live.rs)
+  - engine/airplay/ptp/ptp.go and engine/airplay/ptp/master.go (AirPlay
+    PTP wire profile, follower state machine, and sender-side PTP
+    master, ported from native/airflash-engine/src/clock.rs)
+
+------------------------------------------------------------------------
+Full Project Notices and Third-Party Dependencies
+------------------------------------------------------------------------
+
+See ../NOTICE and ../THIRD-PARTY-NOTICES.md for the full project-wide
+attribution notices, runtime/build dependencies, and verbatim third-
+party license texts.

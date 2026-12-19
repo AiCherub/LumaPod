@@ -1,0 +1,10 @@
+dist/
+*.exe
+*.tmp
+.DS_Store
+platforms/android-app/.gradle/
+platforms/android-app/.kotlin/
+platforms/android-app/local.properties
+platforms/android-app/build/
+platforms/android-app/app/build/
+platforms/android-app/app/src/main/jniLibs/

@@ -1,0 +1,6 @@
+allow untrusted_app magisk unix_stream_socket { getopt connectto }
+allow untrusted_app_all magisk unix_stream_socket { getopt connectto }
+allow untrusted_app su unix_stream_socket { getopt connectto }
+allow untrusted_app_all su unix_stream_socket { getopt connectto }
+allow system_app su unix_stream_socket { getopt connectto }
+allow priv_app su unix_stream_socket { getopt connectto }

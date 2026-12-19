@@ -1,0 +1,104 @@
+LumaPod
+Copyright (C) 2026 Cherub (https://github.com/AiCherub)
+
+LumaPod is free software: you can redistribute it and/or modify it under
+the terms of the GNU General Public License as published by the Free
+Software Foundation, version 3 (GPL-3.0-only). The full license text is
+in LICENSE.
+
+------------------------------------------------------------------------
+Modification Notice (GPLv3 Section 5)
+------------------------------------------------------------------------
+
+LumaPod's cross-platform AirPlay 2 and audio core engine (core/) is
+derived from and substantially refactored based on saundo (GPL-3.0-only)
+in 2026. Major modifications and additions include:
+
+- A unified cross-platform controller API and language bridges
+  (core/api, core/bridge/capi, core/bridge/mobile) and external PCM
+  capture source support (core/engine/capture/external.go).
+- HomePod top-display ambient lighting (Sound Glow) engine with presets,
+  custom palettes, custom image normalization, album cover extraction,
+  and live screen sampling (core/engine/lamp).
+- Native Windows tray application, Fluent UI/OSD, hardware volume sync,
+  SMTC and desktop player cover resolution, and NSIS installer
+  (platforms/windows).
+- Unified Android Material Design 3 client supporting both rootless
+  AudioPlaybackCapture mode and Magisk system-service mode
+  (platforms/android-app).
+- Android Magisk system module and root daemon lumapodd with AudioPolicy
+  loopback routing, volume sync, and display color sampling
+  (platforms/android-magisk-module).
+
+------------------------------------------------------------------------
+Upstream Projects and Ported Components
+------------------------------------------------------------------------
+
+saundo
+Copyright 2026 daikaiyu
+Licensed under the GNU General Public License, version 3 (GPL-3.0-only).
+https://github.com/4202217/saundo
+The full license text is in LICENSE.
+
+airplay2-sender-cpp
+Copyright (c) Andreas Wendorf
+Licensed under the Apache License, Version 2.0.
+https://github.com/akustikrausch/airplay2-sender-cpp
+The full license text is in core/LICENSES/Apache-2.0.txt.
+
+  Ported/derived components in LumaPod:
+  - core/engine/airplay/crypto/{aead,bplist,digest,kdf,keys,srp}.go
+    (SPDX-License-Identifier: Apache-2.0)
+  - core/engine/airplay/crypto/tlv8.go (HomeKit TLV8 codec)
+  - core/engine/airplay/alac/encoder.go (uncompressed ALAC frame layout)
+  - core/engine/airplay/sender/sender.go (protocol sequence reference,
+    SPDX-License-Identifier: Apache-2.0)
+
+pyatv
+Copyright (c) 2020 Pierre Ståhl
+Licensed under the MIT License.
+https://github.com/postlund/pyatv
+The full license text is in core/LICENSES/MIT-pyatv.txt.
+
+  Referenced in core/engine/airplay/ for AirPlay 2 protocol behavior,
+  SRP padding conventions, AEAD nonce layout, NTP-to-RTP timestamp
+  conversions, dBFS-to-percentage volume mapping, and macOS profiles.
+
+AirFlash
+Copyright (C) 2026 AirFlash contributors
+Dual-licensed under the GNU General Public License, version 3 or later,
+and a commercial license. This project uses the GPLv3 option.
+https://github.com/Ding-Kyoma/AirFlash
+
+  Ported components in LumaPod:
+  - core/engine/capture/capture_windows.go (WASAPI shared-mode loopback
+    capture approach, ported from native/airflash-engine/src/live.rs)
+  - core/engine/airplay/ptp/ptp.go and core/engine/airplay/ptp/master.go
+    (AirPlay PTP wire profile, follower state machine, and sender-side
+    PTP master, ported from native/airflash-engine/src/clock.rs)
+
+------------------------------------------------------------------------
+Additional Design / Protocol References
+------------------------------------------------------------------------
+
+now-playing-service (Now Playing)
+Copyright (c) 2024 Widdit
+Licensed under the MIT License.
+https://github.com/Widdit/now-playing-service
+Referenced in platforms/windows/media/ for Windows desktop music player
+client recognition logic.
+
+TaskbarLyrics
+Copyright (c) 2026 anync
+Licensed under the MIT License.
+https://github.com/ANYNC/TaskbarLyrics
+Referenced in platforms/windows/media/ for Windows SMTC media session
+and track ID handling.
+
+------------------------------------------------------------------------
+Third-Party Dependencies
+------------------------------------------------------------------------
+
+For the complete inventory of runtime libraries, build/packaging tools,
+and verbatim third-party license texts (MIT, BSD-3-Clause, Apache-2.0,
+0BSD, etc.), see THIRD-PARTY-NOTICES.md.

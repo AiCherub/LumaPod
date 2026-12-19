@@ -1,0 +1,376 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- System Services & Notification Channels -->
+    <string name="notification_listener_label">LumaPod 专辑封面读取</string>
+    <string name="volume_key_service_label">LumaPod 音量键控制</string>
+    <string name="volume_key_service_description">仅在非 Root 模式且已连接 HomePod 时拦截实体音量上下键以调节 HomePod 音量，并在屏幕左侧显示音量进度条。不会读取任何屏幕内容或文字。</string>
+    <string name="notif_channel_stream">音频转发服务</string>
+    <string name="notif_channel_capture">开机重连采集授权提醒</string>
+    <string name="notif_channel_stream_desc">保持后台 AirPlay 音频推流与 HomePod 顶屏氛围灯控制</string>
+
+    <!-- Navigation & Common -->
+    <string name="nav_devices">设备</string>
+    <string name="nav_glow">氛围灯</string>
+    <string name="nav_settings">设置</string>
+    <string name="action_cancel">取消</string>
+    <string name="action_confirm">确定</string>
+    <string name="action_skip">跳过</string>
+    <string name="action_close">关闭</string>
+    <string name="action_copy">复制</string>
+    <string name="action_refresh">刷新</string>
+    <string name="action_got_it">我知道了</string>
+    <string name="action_back">返回</string>
+    <string name="action_connect">连接</string>
+    <string name="action_disconnect">断开</string>
+    <string name="action_remove">移除</string>
+    <string name="action_selected">已选中</string>
+    <string name="device_model_manual">HomePod (手动)</string>
+
+    <!-- Theme & Language -->
+    <string name="theme_system">跟随系统</string>
+    <string name="theme_dark">深色</string>
+    <string name="theme_light">浅色</string>
+    <string name="language_title">语言</string>
+    <string name="language_system">跟随系统</string>
+
+    <!-- Light Modes -->
+    <string name="light_mode_album">随系统专辑封面</string>
+    <string name="light_mode_album_short">专辑封面</string>
+    <string name="light_mode_screen">跟随画面</string>
+    <string name="light_mode_screen_short">跟随画面</string>
+    <string name="light_mode_preset">预设灯效</string>
+    <string name="light_mode_preset_short">预设灯效</string>
+    <string name="light_mode_custom_color">自定义三色</string>
+    <string name="light_mode_custom_color_short">自定义色</string>
+    <string name="light_mode_custom_image">自定义图片</string>
+    <string name="light_mode_custom_image_short">自定义图</string>
+    <string name="light_mode_off">关闭灯效</string>
+    <string name="light_mode_off_short">关灯</string>
+
+    <!-- 16 Curated Presets -->
+    <string name="preset_aurora">极光</string>
+    <string name="preset_tide">潮汐</string>
+    <string name="preset_sunset">落日</string>
+    <string name="preset_tundra">苔原</string>
+    <string name="preset_cream">奶霜</string>
+    <string name="preset_amber">琥珀</string>
+    <string name="preset_crimson">绯焰</string>
+    <string name="preset_sakura">樱雾</string>
+    <string name="preset_yuzu">柚光</string>
+    <string name="preset_pine">松林</string>
+    <string name="preset_mint">薄荷</string>
+    <string name="preset_frost">霜蓝</string>
+    <string name="preset_blues">蓝调</string>
+    <string name="preset_berry">莓夜</string>
+    <string name="preset_neon">霓虹</string>
+    <string name="preset_mist">晨雾</string>
+
+    <!-- Shell & TV Hint -->
+    <string name="shell_light_turn_off">关闭顶屏灯效</string>
+    <string name="shell_light_turn_on">开启顶屏灯效</string>
+    <string name="tv_remote_hint">方向键 移动  ·  确认键 选择  ·  音量栏左右键 微调  ·  返回键 后台保持播放</string>
+
+    <!-- HomePod Hero Card -->
+    <string name="hero_status_service_error">服务异常</string>
+    <string name="hero_status_detecting">正在检测运行模式…</string>
+    <string name="hero_status_connecting_magisk">正在连接 Magisk 服务…</string>
+    <string name="hero_status_starting_core">正在启动核心…</string>
+    <string name="hero_status_compat_streaming">兼容模式转发中</string>
+    <string name="hero_status_streaming">系统音频转发中</string>
+    <string name="hero_status_connected_routing">已连接 · 建立路由中…</string>
+    <string name="hero_status_connected_wait_capture">已连接 · 等待音频采集</string>
+    <string name="hero_status_reconnecting">正在重连…</string>
+    <string name="hero_status_connecting">正在连接…</string>
+    <string name="hero_status_waiting_last">等待上次的 HomePod</string>
+    <string name="hero_status_taken_over">已由其他设备接管</string>
+    <string name="hero_status_magisk_ready">Magisk 就绪 · 本机播放</string>
+    <string name="hero_status_local_playback">本机播放</string>
+    <string name="hero_subtitle_magisk_submix">Magisk 兼容模式 · 部分声音可能留在本机 · %1$s</string>
+    <string name="hero_subtitle_magisk_policy">Magisk AudioPolicy · 48 kHz · %1$s</string>
+    <string name="hero_subtitle_embedded_streaming">AirPlay 2 · 48 kHz · 双声道 · %1$s</string>
+    <string name="hero_subtitle_connected">已建立 AirPlay 2 会话 · %1$s</string>
+    <string name="hero_subtitle_idle_prompt">连接局域网中的 HomePod 即可转发音频与灯效</string>
+    <string name="hero_now_playing_fallback">正在播放</string>
+    <string name="hero_screen_color_pill">跟随画面取色</string>
+
+    <!-- Devices Tab -->
+    <string name="devices_section_title">局域网 HomePod</string>
+    <string name="devices_subtitle_scanning">自动扫描 AirPlay 2 音箱</string>
+    <string name="devices_subtitle_found">已发现 %1$d 台设备</string>
+    <string name="devices_btn_scan">扫描</string>
+    <string name="devices_btn_add_ip">添加 IP</string>
+    <string name="devices_empty_title">暂未发现 HomePod</string>
+    <string name="devices_empty_desc">请确认当前设备与 HomePod 接入同一 Wi-Fi / 局域网。若路由隔离了组播，可直接通过 IP 手动添加。</string>
+    <string name="devices_btn_rescan">重新扫描</string>
+    <string name="devices_btn_manual_ip">手动输入 IP</string>
+    <string name="session_status_magisk_submix">Magisk 兼容模式 · 部分声音可能留在本机</string>
+    <string name="session_status_magisk_streaming">Magisk 系统音频转发中 · 48 kHz</string>
+    <string name="session_status_magisk_streaming_vol">Magisk 系统音频转发中 · 48 kHz · 音量已联动</string>
+    <string name="session_status_magisk_routing">已连接 · 正在建立系统音频路由…</string>
+    <string name="session_status_embedded_streaming">系统音频转发中 · 48 kHz</string>
+    <string name="session_status_light_only">已连接 · 仅控制灯效</string>
+    <string name="session_status_need_capture">已连接 · 需授予系统音频采集</string>
+    <string name="session_status_reconnecting">网络重连中…</string>
+    <string name="session_status_establishing">正在建立 AirPlay 2 会话…</string>
+    <string name="session_capture_inactive_banner">音频采集未激活，仅控制灯效</string>
+    <string name="session_btn_enable_capture">开启采集</string>
+    <string name="session_volume_label">HomePod 音量</string>
+    <string name="session_cd_toggle_mute">静音切换</string>
+    <string name="session_cd_vol_down">减小音量</string>
+    <string name="session_cd_vol_up">增大音量</string>
+    <string name="session_volume_hint_magisk">已联动系统媒体音量，可直接用遥控器或实体音量键调节</string>
+    <string name="session_volume_hint_tv">聚焦此栏后，按遥控器左右键微调 2%%，按确认键静音</string>
+    <string name="device_tag_stereo">立体声对</string>
+    <string name="device_tag_manual">手动</string>
+    <string name="device_cd_remove_manual">移除手动设备</string>
+    <string name="device_badge_connected">已连接</string>
+    <string name="device_badge_connecting">连接中</string>
+    <string name="device_badge_offline">离线</string>
+    <string name="device_badge_connect">连接</string>
+
+    <!-- Glow Tab -->
+    <string name="glow_mode_title">顶屏氛围灯模式</string>
+    <string name="glow_off_title">顶屏灯效已关闭</string>
+    <string name="glow_off_desc">保持音频播放的同时熄灭 HomePod 顶部氛围灯。</string>
+    <string name="glow_off_restore">重新开启</string>
+    <string name="glow_presets_title">16 套精选预设灯效</string>
+    <string name="glow_custom_title">个性化定制</string>
+    <string name="glow_custom_colors_card">自定义三色</string>
+    <string name="glow_import_image_card">导入图片</string>
+    <string name="glow_custom_image_imported">已导入自定义图片</string>
+    <string name="glow_custom_image_formats">支持 JPG / PNG / WebP / GIF</string>
+    <string name="glow_album_card_title">随系统专辑封面</string>
+    <string name="glow_album_btn_grant">授权读取封面</string>
+    <string name="glow_album_no_permission">尚未授予「通知使用权」，无法读取音乐播放器专辑封面。未取得封面时，连接后将自动回退为跟随画面取色。</string>
+    <string name="glow_album_current_cover">当前封面：%1$s</string>
+    <string name="glow_album_unknown_track">未知曲目</string>
+    <string name="glow_album_fallback_screen">暂无播放封面，正在自动跟随当前画面取色。</string>
+    <string name="glow_album_ready">已就绪：播放音乐时自动同步专辑封面，无封面时连接后回退为画面取色。</string>
+    <string name="glow_screen_card_title">跟随画面（每 5 秒自动取色）</string>
+    <string name="glow_screen_magisk_active">Magisk 后台内存采样中（已采样 %1$d 次，支持受保护视频层，不保存截图）。</string>
+    <string name="glow_screen_magisk_idle">连接 HomePod 后将由 Magisk 后台自动每 5 秒从当前画面提取三色。</string>
+    <string name="glow_screen_embedded_active">内存实时取色中（已采样 %1$d 次，不保存任何截图）。</string>
+    <string name="glow_screen_embedded_need_capture">开启系统音频/投屏授权后即可自动从当前画面提取三色。</string>
+    <string name="glow_screen_embedded_idle">连接 HomePod 并授予投屏采集权限后将自动开始每 5 秒取色。</string>
+    <string name="glow_custom_image_title_fallback">自定义图片灯效</string>
+    <string name="glow_custom_image_desc">已自动标准化尺寸并持久化保存在本地，可随时切回。</string>
+    <string name="glow_custom_image_replace">更换图片</string>
+
+    <!-- Settings Tab -->
+    <string name="settings_group_conn">连接与音频</string>
+    <string name="settings_run_mode_title">当前运行模式</string>
+    <string name="settings_run_mode_magisk_policy">运行中 · AudioPolicy 全系统混音 · 已转发 %1$ds</string>
+    <string name="settings_run_mode_magisk_policy_vol">运行中 · AudioPolicy 全系统混音 · 已转发 %1$ds · 系统音量已联动</string>
+    <string name="settings_run_mode_magisk_submix">运行中 · REMOTE_SUBMIX 兼容模式 · 已转发 %1$ds</string>
+    <string name="settings_run_mode_magisk_idle">已连接后台 lumapodd 服务（支持全系统音频转发、音量键联动与受保护画面取色）</string>
+    <string name="settings_run_mode_embedded_active">运行中 · AudioPlaybackCapture · 已转发 %1$ds</string>
+    <string name="settings_run_mode_embedded_idle">Android 10+ 官方 AudioPlaybackCapture（48 kHz 双声道，无需 Root）</string>
+    <string name="settings_badge_forwarding">转发中</string>
+    <string name="settings_badge_system_service">系统服务</string>
+    <string name="settings_badge_capturing">采集中</string>
+    <string name="settings_badge_ready">就绪</string>
+    <string name="settings_vol_hijack_title">使用音量键控制 HomePod 音量</string>
+    <string name="settings_vol_hijack_on">已开启 · 连接后在任意界面按音量上下键调节 HomePod 并在屏幕左侧显示音量条</string>
+    <string name="settings_vol_hijack_off">默认关闭 · 开启后需授予无障碍权限，可在后台按音量上下键调节 HomePod 音量</string>
+    <string name="settings_autoconnect_title_magisk">开机与唤醒自动重连上次设备</string>
+    <string name="settings_autoconnect_title_embedded">开机自启并重连上次设备</string>
+    <string name="settings_autoconnect_sub_magisk">开机及休眠唤醒后自动重连上次的 HomePod（2 分钟等待窗口）</string>
+    <string name="settings_autoconnect_sub_embedded">开机或启动应用时自动重连上次的 HomePod，等待发现 60 秒。</string>
+    <string name="settings_autoconnect_sub_embedded_q">开机或启动应用时自动重连上次的 HomePod，等待发现 60 秒。开机重连成功后会请求采集授权。</string>
+    <string name="settings_group_perm">系统权限与后台</string>
+    <string name="settings_notif_access_title">专辑封面读取（通知使用权）</string>
+    <string name="settings_notif_access_sub">允许读取 Spotify、网易云、QQ 音乐等播放器的当前专辑封面</string>
+    <string name="settings_badge_granted">已授权</string>
+    <string name="settings_badge_enable">去开启</string>
+    <string name="settings_boot_popup_title">开机后自动弹出采集授权</string>
+    <string name="settings_boot_popup_sub">在「显示在其他应用上层」中允许 LumaPod。若系统拦截弹窗，点通知即可授权。</string>
+    <string name="settings_badge_sys_settings">系统设置</string>
+    <string name="settings_battery_title">电池优化白名单</string>
+    <string name="settings_battery_sub">避免系统在息屏或切换应用后中断后台 AirPlay 音频推流</string>
+    <string name="settings_group_appearance">语言与外观</string>
+    <string name="settings_theme_title">深浅色主题</string>
+    <string name="settings_dynamic_color_title">Material You 动态取色</string>
+    <string name="settings_dynamic_color_sub">跟随 Android 12+ 系统壁纸色盘（TV 模式默认使用极光深色主题）</string>
+    <string name="settings_group_help">帮助与诊断</string>
+    <string name="settings_guide_title">Sound Glow 与权限说明</string>
+    <string name="settings_guide_sub">了解如何启用顶屏氛围灯，以及音频采集、通知使用权与后台保活等权限用途</string>
+    <string name="settings_logs_title">查看连接诊断日志</string>
+    <string name="settings_logs_sub">检查 AirPlay 2 握手、mDNS 发现与推流状态日志</string>
+    <string name="settings_about_title">关于此程序</string>
+    <string name="settings_about_sub">查看程序介绍、作者信息、项目链接与编译时间</string>
+    <string name="settings_exit_title_magisk">断开连接并关闭界面</string>
+    <string name="settings_exit_title_embedded">断开并退出后台服务</string>
+    <string name="settings_exit_sub_magisk">停止当前播放并退出界面（直接按返回键可保持 Magisk 后台持续播放）</string>
+    <string name="settings_exit_sub_embedded">完全关闭常驻前台服务与核心引擎进程</string>
+
+    <!-- Dialogs -->
+    <string name="dialog_add_manual_title">手动添加 HomePod</string>
+    <string name="dialog_add_manual_host_label">IPv4 地址或主机名</string>
+    <string name="dialog_add_manual_host_hint">例如 192.168.1.50</string>
+    <string name="dialog_add_manual_port_label">AirPlay 2 端口（默认 7000）</string>
+    <string name="dialog_add_manual_name_label">音箱名称（可选）</string>
+    <string name="dialog_add_manual_name_hint">例如 客厅 HomePod</string>
+    <string name="dialog_add_manual_pwd_label">AirPlay 密码（可选）</string>
+    <string name="dialog_add_manual_err_host">请输入有效的局域网 IP 地址或主机名</string>
+    <string name="dialog_add_manual_err_port">端口范围需在 1–65535 之间</string>
+    <string name="dialog_add_manual_save">保存设备</string>
+
+    <string name="dialog_pairing_title_pin">%1$s · 输入配对码</string>
+    <string name="dialog_pairing_title_pwd">%1$s · 输入 AirPlay 密码</string>
+    <string name="dialog_pairing_desc_pin">请输入 HomePod 或屏幕显示的 AirPlay 配对码。</string>
+    <string name="dialog_pairing_desc_pwd">此 HomePod 已设置访问密码，请输入后继续连接。</string>
+    <string name="dialog_pairing_label_pin">配对码</string>
+    <string name="dialog_pairing_label_pwd">AirPlay 密码</string>
+    <string name="dialog_pairing_err_pin">请输入配对码</string>
+    <string name="dialog_pairing_err_pwd">请输入 AirPlay 密码</string>
+
+    <string name="dialog_remove_title">移除 %1$s？</string>
+    <string name="dialog_remove_desc">将删除该手动添加的设备记录，并清除已保存的 AirPlay 配对凭据。</string>
+
+    <string name="dialog_colors_title">自定义三色调色</string>
+    <string name="dialog_colors_slot">颜色 %1$d</string>
+    <string name="dialog_colors_swatches_hint">精选色板（遥控器可在上方槽位按左右键切换）</string>
+    <string name="dialog_colors_hue">色相  %1$d°</string>
+    <string name="dialog_colors_sat">饱和度  %1$d%%</string>
+    <string name="dialog_colors_val">亮度  %1$d%%</string>
+    <string name="dialog_colors_apply">应用配色</string>
+
+    <string name="dialog_runmode_title">运行模式说明</string>
+    <string name="dialog_runmode_magisk_heading">Magisk 运行模式</string>
+    <string name="dialog_runmode_magisk_body">需设备已 Root 并安装 LumaPod Magisk 模块（支持 Android 9+）。通过系统级 AudioPolicy 接管全系统音频输出，不受第三方应用禁止录制或 DRM 限制，支持实体音量键/遥控器双向联动、开机与休眠唤醒自动重连以及受保护视频画面取色，退出界面后仍由系统服务持续播放。</string>
+    <string name="dialog_runmode_embedded_heading">免 Root 运行模式</string>
+    <string name="dialog_runmode_embedded_body">开启「开机自启并重连上次设备」后，系统启动并解锁时会自动连接上次的 HomePod。部分系统还需允许 LumaPod 自启动。\n\n如需开机重连后自动弹出采集授权，请在「显示在其他应用上层」中允许 LumaPod。若弹窗被拦截，点授权提醒或通知中的「开启采集」。音频转发需要 Android 10+，受 DRM 保护或禁止录制的应用可能无法采集。</string>
+
+    <string name="dialog_guide_title">Sound Glow 与权限说明</string>
+    <string name="dialog_guide_h1">1. 开启 HomePod 顶屏氛围灯（Sound Glow）</string>
+    <string name="dialog_guide_b1">请在 iPhone 或 iPad 的「家庭」App 中打开对应 HomePod 设置，并确认已启用 Sound Glow。支持 HomePod mini、HomePod mini 2 及 HomePod（第 2 代）。</string>
+    <string name="dialog_guide_h2">2. 系统音频与画面采集权限</string>
+    <string name="dialog_guide_b2">免 Root 模式下，转发系统音频需授予录音与系统投屏采集权限。开机重连后仍需在系统弹窗中确认。无封面回退或开启「跟随画面」时，每 5 秒在内存中采样 64×36 缩略色块，不保存任何截图。</string>
+    <string name="dialog_guide_h3">3. 通知使用权（专辑封面读取）</string>
+    <string name="dialog_guide_b3">免 Root 模式首次连接时会询问是否允许读取专辑封面。点击「确定」进入系统设置，允许「LumaPod 专辑封面读取」后即可获取曲目信息与封面。跳过也能继续连接。</string>
+    <string name="dialog_guide_h4">4. 通知权限与电池优化白名单</string>
+    <string name="dialog_guide_b4">免 Root 模式下，开启通知权限并将本应用加入电池优化白名单，可防止息屏或切至后台后被系统中断音频转发。</string>
+    <string name="dialog_guide_h5">5. 无障碍服务（可选 · 音量键控制）</string>
+    <string name="dialog_guide_b5">免 Root 模式首次连接时会询问是否使用音量键控制 HomePod 音量。点击「确定」进入无障碍设置，开启「LumaPod 音量键控制」后返回即可使用。也可以稍后在「设置 → 连接与音频」中开启。此服务不读取屏幕内容。</string>
+
+    <string name="perm_album_title">允许读取专辑封面？</string>
+    <string name="perm_album_message">LumaPod 需要通知使用权来获取当前播放的专辑封面，让氛围灯跟随封面变色。点击「确定」后，请在系统设置中允许「LumaPod 专辑封面读取」。</string>
+    <string name="perm_volume_title">使用音量键控制 HomePod 音量？</string>
+    <string name="perm_volume_message">连接 HomePod 后，你可以在其他应用中用实体音量键调节 HomePod 音量。点击「确定」后，请在无障碍设置中开启「LumaPod 音量键控制」。此服务不读取屏幕内容。</string>
+    <string name="perm_boot_popup_title">开机后自动弹出采集授权？</string>
+    <string name="perm_boot_popup_message">请在「显示在其他应用上层」中允许 LumaPod。开机重连后会弹出系统确认框，确认后才开始采集画面和音频。跳过后可点通知授权。</string>
+
+    <string name="dialog_volkey_title">开启无障碍服务以控制音量</string>
+    <string name="dialog_volkey_body1">请在系统「无障碍」设置中找到并开启「LumaPod 音量键控制」。本服务仅在非 Root 模式且已连接 HomePod 时拦截实体音量上下键并显示左侧音量条，不读取任何屏幕内容。</string>
+    <string name="dialog_volkey_body2">Android 13 及以上设备如提示「受限制的设置」无法开启，请先点下方「应用信息」→ 右上角更多菜单 →「允许受限制的设置」，再返回无障碍中开启。</string>
+    <string name="dialog_volkey_btn_app_info">应用信息</string>
+    <string name="dialog_volkey_btn_accessibility">前往无障碍</string>
+
+    <string name="dialog_logs_title">连接诊断日志</string>
+    <string name="dialog_logs_empty">暂无连接日志。连接 HomePod 或刷新扫描后会在此记录诊断信息。</string>
+
+    <!-- About Screen & Open Source -->
+    <string name="about_title">关于此程序</string>
+    <string name="about_intro">轻量级 HomePod AirPlay 2 音频转发与顶屏氛围灯（Sound Glow）控制工具。自动适配免 Root 与 Magisk 系统服务模式，支持 Android 手机、平板和 TV。</string>
+    <string name="about_author_label">作者信息</string>
+    <string name="about_repo_label">项目链接</string>
+    <string name="about_build_time_label">编译时间</string>
+    <string name="about_license_label">开源协议</string>
+    <string name="about_open_source_group">开源相关</string>
+    <string name="about_cd_open_link">打开链接</string>
+    <string name="about_click_open_project">打开项目链接</string>
+    <string name="about_copied_link">已复制项目链接</string>
+    <string name="about_no_browser_copied">当前设备未找到浏览器，已复制项目链接</string>
+    <string name="oss_author_airflash">Ding-Kyoma 与贡献者</string>
+    <string name="oss_author_aosp">Android 开源项目（AOSP）</string>
+    <string name="oss_author_miekg">Miek Gieben 与 The Go Authors</string>
+    <string name="oss_usage_saundo">AirPlay 2 协议与音频引擎的基础</string>
+    <string name="oss_usage_airplay2_cpp">移植配对加密、ALAC 音频封装和发送流程</string>
+    <string name="oss_usage_pyatv">参考 AirPlay 配对、时间戳换算和音量映射</string>
+    <string name="oss_usage_airflash">移植 AirPlay 的 PTP 时钟同步机制</string>
+    <string name="oss_usage_androidx">提供 Core 兼容扩展、Activity 集成和生命周期管理</string>
+    <string name="oss_usage_compose">用 Material 3 组件构建手机、平板和电视界面</string>
+    <string name="oss_usage_material">提供应用的 Material 3 主题和基础样式</string>
+    <string name="oss_usage_kotlin">提供 Android 客户端使用的标准库</string>
+    <string name="oss_usage_coroutines">异步执行后台任务并通过 StateFlow 更新界面</string>
+    <string name="oss_usage_magisk">可选的系统模块运行环境，支持开机启动音频服务</string>
+    <string name="oss_usage_go">为音频引擎提供运行时和标准库</string>
+    <string name="oss_usage_mdns">通过 mDNS 发现局域网中的 AirPlay 设备</string>
+    <string name="oss_usage_dns">解析 DNS 消息并通过单播查询设备</string>
+    <string name="oss_usage_xcrypto">用于 AirPlay 配对、密钥协商和音频加密</string>
+    <string name="oss_usage_ximage">解码和缩放自定义氛围灯图片</string>
+    <string name="oss_usage_xnet">为设备发现提供 IPv4 和 IPv6 组播支持</string>
+    <string name="oss_usage_xsys">通过本地套接字校验音频连接的进程身份</string>
+
+    <!-- Runtime Messages, Toasts & Notifications -->
+    <string name="msg_detecting_service">正在检测后台服务，请稍候…</string>
+    <string name="msg_scanning_lan">正在扫描同一局域网中的 HomePod…</string>
+    <string name="msg_no_image_picker">当前设备未找到可用的图片选择器</string>
+    <string name="msg_android9_light_only">Android 9 免 Root 模式仅支持灯效控制（音频转发需 Android 10+ 或 Magisk 模块）</string>
+    <string name="msg_image_read_failed">无法读取所选图片</string>
+    <string name="msg_image_too_large">图片体积超过 10 MB，请选择较小的图片</string>
+    <string name="msg_default_image_name">自定义图片</string>
+    <string name="msg_image_import_failed">导入图片失败: %1$s</string>
+    <string name="msg_no_notif_listener_settings">当前系统未提供通知使用权设置页</string>
+    <string name="msg_allow_overlay_manual">请在系统设置中允许 LumaPod 在后台弹出界面</string>
+    <string name="msg_no_accessibility_settings">当前系统未提供无障碍设置页</string>
+    <string name="msg_open_app_details_failed">无法打开应用详情页</string>
+    <string name="msg_open_battery_failed">无法打开系统电池设置</string>
+    <string name="msg_need_record_audio">需要录音权限以启用系统内部音频采集（AudioPlaybackCapture）</string>
+    <string name="msg_capture_denied">未授予画面与音频采集权限</string>
+    <string name="msg_capture_unsupported">当前系统不支持画面与音频采集</string>
+    <string name="msg_capture_launch_failed">无法拉起采集授权窗口：%1$s</string>
+    <string name="msg_magisk_disconnected">无法连接 Magisk 后台服务（lumapodd），请确认模块已启用并重启设备</string>
+    <string name="msg_start_service_failed">无法启动本地后台服务: %1$s</string>
+    <string name="msg_projection_failed">无法获取系统音频采集授权: %1$s</string>
+    <string name="msg_fgs_start_failed">无法启动前台服务: %1$s</string>
+    <string name="msg_engine_missing">找不到内置核心引擎 (%1$s)</string>
+    <string name="msg_engine_init_send_failed">无法发送引擎初始化指令</string>
+    <string name="msg_engine_exited">核心引擎意外退出 (code=%1$d)</string>
+    <string name="msg_engine_start_failed">核心引擎启动失败: %1$s</string>
+    <string name="msg_capture_need_android10">免 Root 音频采集需要 Android 10 及以上系统（Android 9 请安装 Magisk 模块）</string>
+    <string name="msg_capture_init_failed">系统音频采集初始化失败，请检查录音权限</string>
+    <string name="msg_capture_pcm_socket_failed">无法连接核心音频通道</string>
+    <string name="msg_capture_read_interrupted">音频采集读取中断 (%1$d)</string>
+    <string name="msg_capture_failed">系统音频采集失败: %1$s</string>
+
+    <!-- Notifications -->
+    <string name="notif_boot_capture_title">已重连 HomePod，等待采集授权</string>
+    <string name="notif_boot_capture_text">点按确认画面和音频采集，恢复音频转发</string>
+    <string name="notif_title_wait_lan">正在等待局域网连接…</string>
+    <string name="notif_title_connected">已连接 %1$s</string>
+    <string name="notif_title_reconnecting">正在重连 HomePod…</string>
+    <string name="notif_title_connecting">正在连接 HomePod…</string>
+    <string name="notif_title_searching_last">正在查找上次连接的 HomePod…</string>
+    <string name="notif_title_standby">LumaPod 待命中</string>
+    <string name="notif_sub_wait_lan">联网后将尝试重连上次的 HomePod</string>
+    <string name="notif_sub_streaming">系统音频转发中 · 音量 %1$d%% · %2$s</string>
+    <string name="notif_sub_tap_capture">点「开启采集」授权画面和音频转发</string>
+    <string name="notif_sub_connected_mode">已连接 · %1$s</string>
+    <string name="notif_sub_pairing">打开应用完成配对</string>
+    <string name="notif_sub_found">已发现 %1$d 台 HomePod</string>
+    <string name="notif_sub_scanning">正在扫描同一局域网中的 HomePod</string>
+    <string name="notif_action_enable_capture">开启采集</string>
+    <string name="notif_action_disconnect">断开连接</string>
+    <string name="notif_action_light_off">关灯</string>
+    <string name="notif_action_light_on">开灯</string>
+    <string name="notif_action_stop_service">退出服务</string>
+
+    <!-- Core Engine Keyed Errors -->
+    <string name="engine_err_device_missing">所选 HomePod 不存在或已被移除</string>
+    <string name="engine_err_device_offline_named">%1$s 当前离线</string>
+    <string name="engine_err_device_offline">所选 HomePod 当前离线</string>
+    <string name="engine_err_stereo_offline">立体声对中有 HomePod 离线，暂时无法连接</string>
+    <string name="engine_err_password_rejected_named">%1$s 拒绝了已保存的 AirPlay 密码</string>
+    <string name="engine_err_password_rejected">AirPlay 密码不正确</string>
+    <string name="engine_err_save_password">保存 AirPlay 密码失败</string>
+    <string name="engine_err_save_receiver">保存手动设备列表失败</string>
+    <string name="engine_err_local_receiver">不能将本机作为输出目标</string>
+    <string name="engine_err_fairplay">该设备需要 FairPlay 授权，当前不支持</string>
+    <string name="engine_err_endpoint_moved">设备网络地址已变更，请重新扫描后连接</string>
+    <string name="engine_err_session_open_named">建立会话失败：%1$s</string>
+    <string name="engine_err_session_open">无法连接到 HomePod，请确认设备在线且 IP/端口正确</string>
+    <string name="engine_err_reconnect_stopped">自动重连已停止，请手动重新连接</string>
+    <string name="engine_err_receiver_missing">未找到该设备记录</string>
+    <string name="engine_err_delete_password">删除已保存密码失败</string>
+</resources>
