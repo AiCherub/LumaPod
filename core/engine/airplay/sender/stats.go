@@ -8,6 +8,10 @@ import "time"
 type Stats struct {
 	// Retransmits counts backlog packets served in answer to 0x55 requests.
 	Retransmits uint64
+	// LateRetransmits counts 0x55 retransmit requests that arrived close to or
+	// past the effective playout budget, repeated for the same packet, missed
+	// the backlog, or were throttled — the primary network-side stutter signal.
+	LateRetransmits uint64
 	// LateTicks counts pacer ticks that ended at least one packet behind the
 	// wall-clock target after the capped burst.
 	LateTicks uint64
@@ -52,7 +56,7 @@ type Stats struct {
 }
 
 func (s *Sender) resetSessionCounters() {
-	s.retransmits, s.lateTicks, s.underruns, s.sentBlocks, s.sendErrors = 0, 0, 0, 0, 0
+	s.retransmits, s.lateRetransmits, s.lateTicks, s.underruns, s.sentBlocks, s.sendErrors = 0, 0, 0, 0, 0, 0
 	s.pendingUnderruns = 0
 	s.ringFed, s.lastFedFrames = false, 0
 	s.encryptErrors = 0
@@ -66,8 +70,9 @@ func (s *Sender) resetSessionCounters() {
 // Stats returns the session's diagnostic counters.
 func (s *Sender) Stats() Stats {
 	stats := Stats{
-		Retransmits:   s.retransmits,
-		LateTicks:     s.lateTicks,
+		Retransmits:     s.retransmits,
+		LateRetransmits: s.lateRetransmits,
+		LateTicks:       s.lateTicks,
 		Underruns:     s.underruns,
 		SentBlocks:    s.sentBlocks,
 		SendErrors:    s.sendErrors,

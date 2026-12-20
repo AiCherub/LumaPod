@@ -34,6 +34,7 @@ type LatencyMode string
 
 const (
 	LatencyLow      LatencyMode = "low"
+	LatencyBalanced LatencyMode = "balanced"
 	LatencyStandard LatencyMode = "standard"
 	LatencyStable   LatencyMode = "stable"
 	LatencyCustom   LatencyMode = "custom"
@@ -41,6 +42,7 @@ const (
 
 const (
 	LatencyLowMS           = 200
+	LatencyBalancedMS      = 500
 	LatencyStandardMS      = 1500
 	LatencyStableMS        = 2000
 	DefaultLatencyCustomMS = 700
@@ -286,7 +288,7 @@ func (s *Store) loadLocked() (Settings, error) {
 		out.LatencyCustomMS = DefaultLatencyCustomMS
 	}
 	switch out.LatencyMode {
-	case LatencyLow, LatencyStandard, LatencyStable:
+	case LatencyLow, LatencyBalanced, LatencyStandard, LatencyStable:
 		out.LatencyMS = LatencyModeValue(out.LatencyMode, out.LatencyCustomMS)
 	case LatencyCustom:
 		out.LatencyCustomMS = out.LatencyMS
@@ -350,6 +352,8 @@ func LatencyModeForMS(ms int) LatencyMode {
 	switch ms {
 	case LatencyLowMS:
 		return LatencyLow
+	case LatencyBalancedMS:
+		return LatencyBalanced
 	case LatencyStandardMS:
 		return LatencyStandard
 	case LatencyStableMS:
@@ -363,6 +367,8 @@ func LatencyModeValue(mode LatencyMode, customMS int) int {
 	switch mode {
 	case LatencyLow:
 		return LatencyLowMS
+	case LatencyBalanced:
+		return LatencyBalancedMS
 	case LatencyStandard:
 		return LatencyStandardMS
 	case LatencyStable:

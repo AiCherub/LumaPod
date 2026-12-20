@@ -66,6 +66,7 @@ type apiCatalog struct {
 	defaultImageName   string
 	unknownAction      string
 	invalidColor       string
+	invalidLatency     string
 	manualModel        string
 	invalidHost        string
 	invalidPort        string
@@ -103,6 +104,7 @@ var catalogs = map[string]apiCatalog{
 		defaultImageName:   "自定义图片",
 		unknownAction:      "未知的操作 %q",
 		invalidColor:       "无效的颜色 %q",
+		invalidLatency:     "连接延迟必须在 20–2000 ms 之间",
 		manualModel:        "HomePod (手动)",
 		invalidHost:        "请输入有效的 IP 地址或主机名（不含 http:// 或端口）",
 		invalidPort:        "请输入有效的端口号（1-65535）",
@@ -143,6 +145,7 @@ var catalogs = map[string]apiCatalog{
 		defaultImageName:   "自訂圖片",
 		unknownAction:      "未知的操作 %q",
 		invalidColor:       "無效的顏色 %q",
+		invalidLatency:     "連線延遲必須在 20–2000 ms 之間",
 		manualModel:        "HomePod (手動)",
 		invalidHost:        "請輸入有效的 IP 位址或主機名稱（不含 http:// 或連接埠）",
 		invalidPort:        "請輸入有效的連接埠號碼（1-65535）",
@@ -183,6 +186,7 @@ var catalogs = map[string]apiCatalog{
 		defaultImageName:   "カスタム画像",
 		unknownAction:      "不明な操作です: %q",
 		invalidColor:       "無効なカラー値です: %q",
+		invalidLatency:     "接続遅延は 20〜2000 ms の範囲で指定してください",
 		manualModel:        "HomePod (手動)",
 		invalidHost:        "有効な IP アドレスまたはホスト名を入力してください（http:// やポート番号は不要）",
 		invalidPort:        "有効なポート番号を入力してください（1〜65535）",
@@ -223,6 +227,7 @@ var catalogs = map[string]apiCatalog{
 		defaultImageName:   "사용자 지정 이미지",
 		unknownAction:      "알 수 없는 작업입니다: %q",
 		invalidColor:       "잘못된 색상 값입니다: %q",
+		invalidLatency:     "연결 지연 시간은 20–2000 ms 사이여야 합니다",
 		manualModel:        "HomePod (수동)",
 		invalidHost:        "유효한 IP 주소 또는 호스트 이름을 입력하세요 (http:// 및 포트 제외)",
 		invalidPort:        "유효한 포트 번호를 입력하세요 (1-65535)",
@@ -263,6 +268,7 @@ var catalogs = map[string]apiCatalog{
 		defaultImageName:   "Custom Image",
 		unknownAction:      "Unknown action %q",
 		invalidColor:       "Invalid color %q",
+		invalidLatency:     "Connection latency must be between 20 and 2000 ms",
 		manualModel:        "HomePod (Manual)",
 		invalidHost:        "Enter a valid IP address or hostname (without http:// or port)",
 		invalidPort:        "Enter a valid port number (1-65535)",

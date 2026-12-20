@@ -10,10 +10,10 @@ SetCompressorDictSize 16
 
 ; --- Build-time parameters (overridden via makensis /D...) ---
 !ifndef APP_VERSION
-  !define APP_VERSION "1.0.0"
+  !define APP_VERSION "1.1.0"
 !endif
 !ifndef APP_VI_VERSION
-  !define APP_VI_VERSION "1.0.0.0"
+  !define APP_VI_VERSION "1.1.0.0"
 !endif
 !ifndef APP_EXE
   !define APP_EXE "..\..\..\dist\windows\LumaPod-Portable.exe"

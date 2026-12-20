@@ -12,6 +12,7 @@ import (
 
 type daemonCatalog struct {
 	connectedToast            string
+	stutterToast              string
 	audioCaptureFailed        string
 	controlChannelUnavailable string
 	screenUnavailable         string
@@ -31,6 +32,7 @@ type daemonCatalog struct {
 var daemonCatalogs = map[string]daemonCatalog{
 	api.LocaleZhHans: {
 		connectedToast:            "已连接 %s",
+		stutterToast:              "检测到音频卡顿（当前延迟 %s），可在 LumaPod「音频」页选择更高延迟",
 		audioCaptureFailed:        "系统音频采集失败，已恢复本机输出",
 		controlChannelUnavailable: "系统控制通道不可用，请重新连接",
 		screenUnavailable:         "画面暂不可用，保留当前配色",
@@ -48,6 +50,7 @@ var daemonCatalogs = map[string]daemonCatalog{
 	},
 	api.LocaleZhHant: {
 		connectedToast:            "已連線 %s",
+		stutterToast:              "偵測到音訊卡頓（目前延遲 %s），可在 LumaPod「音訊」頁選擇更高延遲",
 		audioCaptureFailed:        "系統音訊擷取失敗，已恢復本機輸出",
 		controlChannelUnavailable: "系統控制通道無法使用，請重新連線",
 		screenUnavailable:         "畫面暫時無法使用，保留目前配色",
@@ -65,6 +68,7 @@ var daemonCatalogs = map[string]daemonCatalog{
 	},
 	api.LocaleJa: {
 		connectedToast:            "%s に接続しました",
+		stutterToast:              "音声の途切れを検出しました（現在 %s）。LumaPod「オーディオ」で高い遅延を選択できます",
 		audioCaptureFailed:        "システム音声キャプチャに失敗しました。本体出力に戻しました",
 		controlChannelUnavailable: "システム制御チャネルを利用できません。再接続してください",
 		screenUnavailable:         "画面を取得できないため現在の配色を維持しています",
@@ -82,6 +86,7 @@ var daemonCatalogs = map[string]daemonCatalog{
 	},
 	api.LocaleKo: {
 		connectedToast:            "%s에 연결됨",
+		stutterToast:              "오디오 끊김 감지됨(현재 %s). LumaPod 「오디오」에서 더 높은 지연 시간을 선택해 보세요",
 		audioCaptureFailed:        "시스템 오디오 캡처에 실패하여 기기 출력으로 복원했습니다",
 		controlChannelUnavailable: "시스템 제어 채널을 사용할 수 없습니다. 다시 연결하세요",
 		screenUnavailable:         "화면을 사용할 수 없어 현재 색상을 유지합니다",
@@ -99,6 +104,7 @@ var daemonCatalogs = map[string]daemonCatalog{
 	},
 	api.LocaleEn: {
 		connectedToast:            "Connected to %s",
+		stutterToast:              "Audio stutter detected (current latency %s). Try selecting a higher latency in LumaPod → Audio.",
 		audioCaptureFailed:        "System audio capture failed; local output restored",
 		controlChannelUnavailable: "System control channel unavailable; please reconnect",
 		screenUnavailable:         "Screen unavailable; keeping current palette",
@@ -186,4 +192,8 @@ func dcat() daemonCatalog {
 
 func formatConnectedToast(name, locale string) string {
 	return fmt.Sprintf(daemonCatFor(locale).connectedToast, name)
+}
+
+func formatStutterToast(latencyLabel, locale string) string {
+	return fmt.Sprintf(daemonCatFor(locale).stutterToast, latencyLabel)
 }

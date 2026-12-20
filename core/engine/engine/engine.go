@@ -76,7 +76,9 @@ type Snapshot struct {
 	LampCover          bool
 	LampPreset         string
 	TrayAnimation      bool
+	LatencyMode        settings.LatencyMode
 	LatencyMS          int
+	LatencyCustomMS    int
 	// ReceiverLatencyMS is the receiver's own arrival-to-render latency from
 	// its stream SETUP response. 0 means the receiver did not report one.
 	ReceiverLatencyMS   int
@@ -2051,7 +2053,9 @@ func (e *Engine) buildSnapshot() Snapshot {
 		MuteLocal:           e.mute.state,
 		MuteLocalError:      e.mute.err,
 		SystemVolumeLinked:  e.volumeLink != nil,
+		LatencyMode:         e.setsValue.LatencyMode,
 		LatencyMS:           e.setsValue.LatencyMS,
+		LatencyCustomMS:     e.setsValue.LatencyCustomMS,
 		ReceiverLatencyMS:   e.receiverLatency,
 		CaptureProcessPID:   e.captureProcess,
 		CaptureProcessName:  e.captureName,

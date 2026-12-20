@@ -2,7 +2,8 @@
 //go:build windows
 
 // Package dialogs provides lightweight, pure-Go native Win32 modal dialogs
-// (color picker, image file chooser, Add Manual IP HomePod form, AirPlay PIN/Password prompt).
+// (color picker, image file chooser, Fluent Add Manual IP HomePod form,
+// AirPlay PIN/Password prompt, custom latency prompt, alerts, and About dialog).
 package dialogs
 
 import (
@@ -45,20 +46,16 @@ var (
 	procSetForegroundWindow = user32.NewProc("SetForegroundWindow")
 	procSetFocus            = user32.NewProc("SetFocus")
 	procGetMessageW         = user32.NewProc("GetMessageW")
-	procIsDialogMessageW    = user32.NewProc("IsDialogMessageW")
 	procTranslateMessage    = user32.NewProc("TranslateMessage")
 	procDispatchMessageW    = user32.NewProc("DispatchMessageW")
 	procDefWindowProcW      = user32.NewProc("DefWindowProcW")
 	procSendMessageW        = user32.NewProc("SendMessageW")
 	procGetWindowTextLength = user32.NewProc("GetWindowTextLengthW")
 	procGetWindowTextW      = user32.NewProc("GetWindowTextW")
-	procGetSystemMetrics    = user32.NewProc("GetSystemMetrics")
 	procLoadCursorW         = user32.NewProc("LoadCursorW")
-	procGetDpiForSystem     = user32.NewProc("GetDpiForSystem")
 	procGetModuleHandleW    = kernel32.NewProc("GetModuleHandleW")
 	procCreateFontW         = gdi32.NewProc("CreateFontW")
 	procDeleteObject        = gdi32.NewProc("DeleteObject")
-	procGetSysColorBrush    = user32.NewProc("GetSysColorBrush")
 )
 
 const (
@@ -76,37 +73,25 @@ const (
 	mbSetForeground   = 0x00010000
 	mbTopmost         = 0x00040000
 
-	wsOverlapped   = 0x00000000
-	wsCaption      = 0x00C00000
-	wsSysMenu      = 0x00080000
-	wsVisible      = 0x10000000
-	wsChild        = 0x40000000
-	wsTabStop      = 0x00010000
-	wsBorder       = 0x00800000
-	wsExClientEdge = 0x00000200
-	wsExDlgModal   = 0x00000001
-	wsExTopmost    = 0x00000008
+	wsOverlapped = 0x00000000
+	wsCaption    = 0x00C00000
+	wsSysMenu    = 0x00080000
+	wsVisible    = 0x10000000
+	wsChild      = 0x40000000
+	wsTabStop    = 0x00010000
+	wsExTopmost  = 0x00000008
 
 	esAutoHScroll = 0x0080
 	esPassword    = 0x0020
 	esNumber      = 0x2000
-
-	bsPushButton    = 0x00000000
-	bsDefPushButton = 0x00000001
 
 	wmDestroy = 0x0002
 	wmClose   = 0x0010
 	wmSetFont = 0x0030
 	wmCommand = 0x0111
 
-	idOK     = 1
-	idCancel = 2
-
 	swShow        = 5
-	smCXScreen    = 0
-	smCYScreen    = 1
 	idcArrow      = 32512
-	colorBtnFace  = 15
 	fwNormal      = 400
 	defaultChar   = 1
 	clearTypeQual = 5
@@ -231,23 +216,7 @@ func OpenImageFile(_ uintptr) (string, bool) {
 	return syscall.UTF16ToString(fileBuf), true
 }
 
-// ShowInfo displays a native informational message box.
-func ShowInfo(owner uintptr, title, message string) {
-	t, _ := syscall.UTF16PtrFromString(title)
-	m, _ := syscall.UTF16PtrFromString(message)
-	procMessageBoxW.Call(owner, uintptr(unsafe.Pointer(m)), uintptr(unsafe.Pointer(t)),
-		mbOK|mbIconInformation|mbSetForeground|mbTopmost)
-}
-
-// ShowError displays a native error message box.
-func ShowError(owner uintptr, title, message string) {
-	t, _ := syscall.UTF16PtrFromString(title)
-	m, _ := syscall.UTF16PtrFromString(message)
-	procMessageBoxW.Call(owner, uintptr(unsafe.Pointer(m)), uintptr(unsafe.Pointer(t)),
-		mbOK|mbIconError|mbSetForeground|mbTopmost)
-}
-
-// --- Lightweight custom Win32 modal form dialogs ---
+// --- Shared Win32 window structs and child-control helpers ---
 
 type wndClassExW struct {
 	cbSize        uint32
@@ -271,84 +240,6 @@ type msgStruct struct {
 	lParam  uintptr
 	time    uint32
 	pt      struct{ x, y int32 }
-}
-
-type modalState struct {
-	done     bool
-	accepted bool
-	onOK     func(hwnd uintptr) bool
-}
-
-var (
-	modalRegOnce sync.Once
-	modalClass   *uint16
-	modalMu      sync.Mutex
-	activeModals = map[uintptr]*modalState{}
-)
-
-func modalWndProc(hwnd uintptr, msg uint32, wParam, lParam uintptr) uintptr {
-	switch msg {
-	case wmCommand:
-		id := uint16(wParam & 0xFFFF)
-		if id == idOK || id == idCancel {
-			modalMu.Lock()
-			st := activeModals[hwnd]
-			modalMu.Unlock()
-			if st != nil {
-				if id == idOK {
-					if st.onOK == nil || st.onOK(hwnd) {
-						st.accepted = true
-						st.done = true
-					}
-				} else {
-					st.accepted = false
-					st.done = true
-				}
-			}
-			return 0
-		}
-	case wmClose:
-		modalMu.Lock()
-		if st := activeModals[hwnd]; st != nil {
-			st.accepted = false
-			st.done = true
-		}
-		modalMu.Unlock()
-		return 0
-	case wmDestroy:
-		return 0
-	}
-	r, _, _ := procDefWindowProcW.Call(hwnd, uintptr(msg), wParam, lParam)
-	return r
-}
-
-func ensureModalClass() (*uint16, uintptr) {
-	hInst, _, _ := procGetModuleHandleW.Call(0)
-	modalRegOnce.Do(func() {
-		modalClass, _ = syscall.UTF16PtrFromString("LumaPodModalDialog")
-		cursor, _, _ := procLoadCursorW.Call(0, idcArrow)
-		brush, _, _ := procGetSysColorBrush.Call(colorBtnFace)
-		wc := wndClassExW{
-			cbSize:        uint32(unsafe.Sizeof(wndClassExW{})),
-			lpfnWndProc:   syscall.NewCallback(modalWndProc),
-			hInstance:     hInst,
-			hCursor:       cursor,
-			hbrBackground: brush,
-			lpszClassName: modalClass,
-		}
-		procRegisterClassExW.Call(uintptr(unsafe.Pointer(&wc)))
-	})
-	return modalClass, hInst
-}
-
-func dpiScale() float64 {
-	if procGetDpiForSystem.Find() == nil {
-		dpi, _, _ := procGetDpiForSystem.Call()
-		if dpi >= 96 {
-			return float64(dpi) / 96.0
-		}
-	}
-	return 1.0
 }
 
 func makeUIFont(scale float64) uintptr {
@@ -386,251 +277,6 @@ func getControlText(hwnd uintptr) string {
 	buf := make([]uint16, n+1)
 	procGetWindowTextW.Call(hwnd, uintptr(unsafe.Pointer(&buf[0])), n+1)
 	return syscall.UTF16ToString(buf)
-}
-
-// ShowAddDeviceDialog shows a native Win32 dialog to add a HomePod by IP address.
-func ShowAddDeviceDialog(owner uintptr) (AddDeviceInput, bool) {
-	type res struct {
-		in AddDeviceInput
-		ok bool
-	}
-	ch := make(chan res, 1)
-	go func() {
-		runtime.LockOSThread()
-		defer runtime.UnlockOSThread()
-
-		cls, hInst := ensureModalClass()
-		s := dpiScale()
-		px := func(v int) int { return int(float64(v)*s + 0.5) }
-		cat := i18n.T()
-
-		winW, winH := px(420), px(294)
-		scrW, _, _ := procGetSystemMetrics.Call(smCXScreen)
-		scrH, _, _ := procGetSystemMetrics.Call(smCYScreen)
-		posX := (int(scrW) - winW) / 2
-		posY := (int(scrH) - winH) / 2
-
-		title, _ := syscall.UTF16PtrFromString(cat.AddDeviceTitle)
-		hwnd, _, _ := procCreateWindowExW.Call(
-			wsExDlgModal|wsExTopmost,
-			uintptr(unsafe.Pointer(cls)),
-			uintptr(unsafe.Pointer(title)),
-			wsOverlapped|wsCaption|wsSysMenu,
-			uintptr(posX), uintptr(posY), uintptr(winW), uintptr(winH),
-			0, 0, hInst, 0,
-		)
-		if hwnd == 0 {
-			ch <- res{}
-			return
-		}
-
-		font := makeUIFont(s)
-		defer func() {
-			if font != 0 {
-				procDeleteObject.Call(font)
-			}
-		}()
-
-		padX := px(18)
-		fieldW := px(368)
-		labelH := px(20)
-		editH := px(26)
-		y := px(14)
-
-		createControl(hInst, hwnd, font, "STATIC", cat.AddDeviceHostLabel, wsChild|wsVisible, 0, padX, y, fieldW, labelH, 0)
-		y += px(22)
-		edHost := createControl(hInst, hwnd, font, "EDIT", "", wsChild|wsVisible|wsTabStop|wsBorder|esAutoHScroll, wsExClientEdge, padX, y, fieldW, editH, 101)
-		y += px(34)
-
-		createControl(hInst, hwnd, font, "STATIC", cat.AddDeviceNameLabel, wsChild|wsVisible, 0, padX, y, fieldW, labelH, 0)
-		y += px(22)
-		edName := createControl(hInst, hwnd, font, "EDIT", "", wsChild|wsVisible|wsTabStop|wsBorder|esAutoHScroll, wsExClientEdge, padX, y, fieldW, editH, 102)
-		y += px(34)
-
-		halfW := px(176)
-		gap := px(16)
-		createControl(hInst, hwnd, font, "STATIC", cat.AddDevicePortLabel, wsChild|wsVisible, 0, padX, y, halfW, labelH, 0)
-		createControl(hInst, hwnd, font, "STATIC", cat.AddDevicePassLabel, wsChild|wsVisible, 0, padX+halfW+gap, y, halfW, labelH, 0)
-		y += px(22)
-		edPort := createControl(hInst, hwnd, font, "EDIT", "7000", wsChild|wsVisible|wsTabStop|wsBorder|esNumber, wsExClientEdge, padX, y, halfW, editH, 103)
-		edPass := createControl(hInst, hwnd, font, "EDIT", "", wsChild|wsVisible|wsTabStop|wsBorder|esAutoHScroll|esPassword, wsExClientEdge, padX+halfW+gap, y, halfW, editH, 104)
-		y += px(42)
-
-		btnW, btnH := px(92), px(30)
-		createControl(hInst, hwnd, font, "BUTTON", cat.AddDeviceBtnAdd, wsChild|wsVisible|wsTabStop|bsDefPushButton, 0, padX+fieldW-btnW*2-px(10), y, btnW, btnH, idOK)
-		createControl(hInst, hwnd, font, "BUTTON", cat.BtnCancel, wsChild|wsVisible|wsTabStop|bsPushButton, 0, padX+fieldW-btnW, y, btnW, btnH, idCancel)
-
-		var out AddDeviceInput
-		st := &modalState{
-			onOK: func(h uintptr) bool {
-				host := strings.TrimSpace(getControlText(edHost))
-				if host == "" {
-					ShowError(h, cat.AddDeviceErrTitle, cat.AddDeviceErrHost)
-					procSetFocus.Call(edHost)
-					return false
-				}
-				portStr := strings.TrimSpace(getControlText(edPort))
-				port := uint16(7000)
-				if portStr != "" {
-					v, err := strconv.Atoi(portStr)
-					if err != nil || v < 1 || v > 65535 {
-						ShowError(h, cat.AddDeviceErrTitle, cat.AddDeviceErrPort)
-						procSetFocus.Call(edPort)
-						return false
-					}
-					port = uint16(v)
-				}
-				out = AddDeviceInput{
-					Host:     host,
-					Name:     strings.TrimSpace(getControlText(edName)),
-					Port:     port,
-					Password: getControlText(edPass),
-				}
-				return true
-			},
-		}
-
-		modalMu.Lock()
-		activeModals[hwnd] = st
-		modalMu.Unlock()
-
-		procShowWindow.Call(hwnd, swShow)
-		procUpdateWindow.Call(hwnd)
-		procSetForegroundWindow.Call(hwnd)
-		procSetFocus.Call(edHost)
-
-		var m msgStruct
-		for !st.done {
-			r, _, _ := procGetMessageW.Call(uintptr(unsafe.Pointer(&m)), 0, 0, 0)
-			if int32(r) <= 0 {
-				break
-			}
-			isDlg, _, _ := procIsDialogMessageW.Call(hwnd, uintptr(unsafe.Pointer(&m)))
-			if isDlg == 0 {
-				procTranslateMessage.Call(uintptr(unsafe.Pointer(&m)))
-				procDispatchMessageW.Call(uintptr(unsafe.Pointer(&m)))
-			}
-		}
-
-		modalMu.Lock()
-		delete(activeModals, hwnd)
-		modalMu.Unlock()
-		procDestroyWindow.Call(hwnd)
-
-		ch <- res{in: out, ok: st.accepted}
-	}()
-	r := <-ch
-	return r.in, r.ok
-}
-
-// ShowPairingDialog prompts the user for an AirPlay PIN or Password.
-func ShowPairingDialog(owner uintptr, kind, deviceName string) (string, bool) {
-	type res struct {
-		val string
-		ok  bool
-	}
-	ch := make(chan res, 1)
-	go func() {
-		runtime.LockOSThread()
-		defer runtime.UnlockOSThread()
-
-		cls, hInst := ensureModalClass()
-		s := dpiScale()
-		px := func(v int) int { return int(float64(v)*s + 0.5) }
-		cat := i18n.T()
-
-		winW, winH := px(400), px(200)
-		scrW, _, _ := procGetSystemMetrics.Call(smCXScreen)
-		scrH, _, _ := procGetSystemMetrics.Call(smCYScreen)
-		posX := (int(scrW) - winW) / 2
-		posY := (int(scrH) - winH) / 2
-
-		isPassword := kind == "password"
-		titleText := cat.PairingPINTitle
-		promptText := fmt.Sprintf(cat.PairingPINPromptFmt, deviceName)
-		editStyle := uint32(wsChild | wsVisible | wsTabStop | wsBorder | esAutoHScroll)
-		if isPassword {
-			titleText = cat.PairingPassTitle
-			promptText = fmt.Sprintf(cat.PairingPassPromptFmt, deviceName)
-			editStyle |= esPassword
-		}
-
-		title, _ := syscall.UTF16PtrFromString(titleText)
-		hwnd, _, _ := procCreateWindowExW.Call(
-			wsExDlgModal|wsExTopmost,
-			uintptr(unsafe.Pointer(cls)),
-			uintptr(unsafe.Pointer(title)),
-			wsOverlapped|wsCaption|wsSysMenu,
-			uintptr(posX), uintptr(posY), uintptr(winW), uintptr(winH),
-			0, 0, hInst, 0,
-		)
-		if hwnd == 0 {
-			ch <- res{}
-			return
-		}
-
-		font := makeUIFont(s)
-		defer func() {
-			if font != 0 {
-				procDeleteObject.Call(font)
-			}
-		}()
-
-		padX := px(18)
-		fieldW := px(348)
-		y := px(16)
-		createControl(hInst, hwnd, font, "STATIC", promptText, wsChild|wsVisible, 0, padX, y, fieldW, px(34), 0)
-		y += px(38)
-		edInput := createControl(hInst, hwnd, font, "EDIT", "", editStyle, wsExClientEdge, padX, y, fieldW, px(26), 201)
-		y += px(42)
-
-		btnW, btnH := px(92), px(30)
-		createControl(hInst, hwnd, font, "BUTTON", cat.BtnContinue, wsChild|wsVisible|wsTabStop|bsDefPushButton, 0, padX+fieldW-btnW*2-px(10), y, btnW, btnH, idOK)
-		createControl(hInst, hwnd, font, "BUTTON", cat.BtnCancel, wsChild|wsVisible|wsTabStop|bsPushButton, 0, padX+fieldW-btnW, y, btnW, btnH, idCancel)
-
-		var out string
-		st := &modalState{
-			onOK: func(h uintptr) bool {
-				val := strings.TrimSpace(getControlText(edInput))
-				if val == "" {
-					return false
-				}
-				out = val
-				return true
-			},
-		}
-
-		modalMu.Lock()
-		activeModals[hwnd] = st
-		modalMu.Unlock()
-
-		procShowWindow.Call(hwnd, swShow)
-		procUpdateWindow.Call(hwnd)
-		procSetForegroundWindow.Call(hwnd)
-		procSetFocus.Call(edInput)
-
-		var m msgStruct
-		for !st.done {
-			r, _, _ := procGetMessageW.Call(uintptr(unsafe.Pointer(&m)), 0, 0, 0)
-			if int32(r) <= 0 {
-				break
-			}
-			isDlg, _, _ := procIsDialogMessageW.Call(hwnd, uintptr(unsafe.Pointer(&m)))
-			if isDlg == 0 {
-				procTranslateMessage.Call(uintptr(unsafe.Pointer(&m)))
-				procDispatchMessageW.Call(uintptr(unsafe.Pointer(&m)))
-			}
-		}
-
-		modalMu.Lock()
-		delete(activeModals, hwnd)
-		modalMu.Unlock()
-		procDestroyWindow.Call(hwnd)
-
-		ch <- res{val: out, ok: st.accepted}
-	}()
-	r := <-ch
-	return r.val, r.ok
 }
 
 func hexToColorRef(hex string) uint32 {

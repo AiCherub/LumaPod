@@ -467,3 +467,71 @@ func TestMenuLocalizationAndLanguageSubmenu(t *testing.T) {
 		}
 	}
 }
+
+func TestLatencySubmenuAndStutterNotification(t *testing.T) {
+	origPref := i18n.Preference()
+	t.Cleanup(func() { i18n.SetPreference(origPref) })
+	i18n.SetPreference(api.LocaleZhHans)
+
+	ctrl, err := api.NewController(api.Options{DataDir: t.TempDir(), Locale: api.LocaleZhHans})
+	if err != nil {
+		t.Fatal(err)
+	}
+	app := New(ctrl, VolumeHooks{})
+
+	snap := ctrl.Snapshot()
+	rows := app.menuRows(snap, false)
+	var latencyRow menuRow
+	found := false
+	var audioSub menuRows
+	for _, r := range rows {
+		if r.kind == rowSubmenu && r.icon == "\uE713" && r.sub != nil {
+			audioSub = r.sub()
+			for _, subRow := range audioSub {
+				if subRow.kind == rowSubmenu && subRow.icon == "\uE916" {
+					latencyRow = subRow
+					found = true
+					break
+				}
+			}
+		}
+	}
+	if len(audioSub) < 2 || audioSub[0].text != "连接时静音本机扬声器" || audioSub[1].text != "检测到卡顿时弹出通知" || !audioSub[1].checked {
+		t.Fatalf("unexpected top audio settings rows: %+v", audioSub[:min(2, len(audioSub))])
+	}
+	audioSub[1].action()
+	if ctrl.Snapshot().StutterNotify {
+		t.Fatal("clicking stutter notify toggle should disable StutterNotify")
+	}
+	if !found || latencyRow.sub == nil {
+		t.Fatal("missing latency submenu under Audio & Settings")
+	}
+	if latencyRow.text != "连接延迟 · 200 ms" {
+		t.Fatalf("latencyRow.text = %q, want 连接延迟 · 200 ms", latencyRow.text)
+	}
+	items := latencyRow.sub()
+	if len(items) != 6 { // 4 presets + separator + custom
+		t.Fatalf("got %d latency rows, want 6", len(items))
+	}
+	if !items[0].checked || items[1].checked {
+		t.Fatalf("unexpected initial checkmarks: %+v", items)
+	}
+	// Clicking Balanced (500 ms) updates controller latency.
+	items[1].action()
+	if got := ctrl.Snapshot(); got.LatencyMode != api.LatencyBalanced || got.LatencyMS != api.LatencyBalancedMS {
+		t.Fatalf("after clicking Balanced: mode=%q ms=%d", got.LatencyMode, got.LatencyMS)
+	}
+
+	// Stutter notification triggers once per StutterAlertSeq increment.
+	var notices []string
+	app.showBalloon = func(title, body string) {
+		notices = append(notices, title+"|"+body)
+	}
+	app.handleStutterSnapshot(api.Snapshot{LatencyMS: 200, StutterAlertSeq: 0})
+	app.handleStutterSnapshot(api.Snapshot{LatencyMS: 200, StutterAlertSeq: 1})
+	app.handleStutterSnapshot(api.Snapshot{LatencyMS: 200, StutterAlertSeq: 1})
+	app.handleStutterSnapshot(api.Snapshot{LatencyMS: 500, StutterAlertSeq: 2})
+	if len(notices) != 2 {
+		t.Fatalf("got %d notifications %v, want 2", len(notices), notices)
+	}
+}

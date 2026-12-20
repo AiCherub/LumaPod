@@ -261,6 +261,7 @@ type Sender struct {
 	// its stream SETUP response. 0 means it did not report one.
 	receiverLatencyMS int
 	retransmits       uint64
+	lateRetransmits   uint64
 	lateTicks         uint64
 	underruns         uint64
 	// pendingUnderruns counts short fills the source has not yet recovered
@@ -378,8 +379,9 @@ type Sender struct {
 	inputRate int
 	resampler *resample.Linear
 
-	backlog    [][]byte
-	backlogSeq []int32
+	backlog            [][]byte
+	backlogSeq         []int32
+	backlogRetransmits []uint8
 	// retransmitWindowStart and retransmitBudget bound the backlog responses
 	// to one accepted peer per window.
 	retransmitWindowStart time.Time
@@ -449,8 +451,9 @@ func New(io raopio.IO, events Events, log Logger) *Sender {
 		clock:      time.Now,
 		identity:   defaultIdentity(),
 		inputRate:  48000,
-		backlog:    make([][]byte, backlogSize),
-		backlogSeq: make([]int32, backlogSize),
+		backlog:            make([][]byte, backlogSize),
+		backlogSeq:         make([]int32, backlogSize),
+		backlogRetransmits: make([]uint8, backlogSize),
 	}
 	s.resampler = resample.NewLinear(s.inputRate)
 	for i := range s.backlogSeq {

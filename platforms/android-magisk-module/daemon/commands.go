@@ -148,7 +148,7 @@ func handleCommand(c *api.Controller, request []byte) (string, error) {
 	case "shutdown":
 		disconnectAndWait(c, shutdownWaitTimeout, teardownFlushWait)
 		return "", nil
-	case "refresh", "disconnect", "cancelPairing", "volume", "autoConnectLast", "preset", "customColors", "customColorAt", "lightMode":
+	case "refresh", "disconnect", "cancelPairing", "volume", "autoConnectLast", "stutterNotify", "preset", "customColors", "customColorAt", "lightMode", "setLatency":
 		return "", c.ExecuteJSON(string(request))
 	default:
 		return "", errors.New(cat.unsupportedAction)

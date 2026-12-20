@@ -69,6 +69,14 @@
             </intent-filter>
         </receiver>
 
+        <receiver
+            android:name=".service.StutterNoticeReceiver"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="com.lumapod.action.STUTTER_NOTICE" />
+            </intent-filter>
+        </receiver>
+
         <service
             android:name=".service.LumaForegroundService"
             android:exported="false"

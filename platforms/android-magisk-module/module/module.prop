@@ -1,6 +1,6 @@
 id=lumapod
 name=LumaPod
-version=v1.0.0
-versionCode=100
+version=v1.1.0
+versionCode=110
 author=Cherub
 description=Forward Android system audio to HomePod with AudioPolicy full-system mixing, volume sync, screen/album glow, and auto-reconnect.

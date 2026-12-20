@@ -1,6 +1,25 @@
 // SPDX-License-Identifier: GPL-3.0-only
 package api
 
+import "lumapod/core/engine/settings"
+
+// Connection latency preset identifiers and bounds shared across all platforms.
+const (
+	LatencyLow      = string(settings.LatencyLow)
+	LatencyBalanced = string(settings.LatencyBalanced)
+	LatencyStandard = string(settings.LatencyStandard)
+	LatencyStable   = string(settings.LatencyStable)
+	LatencyCustom   = string(settings.LatencyCustom)
+
+	LatencyMinMS           = 20
+	LatencyMaxMS           = 2000
+	LatencyLowMS           = settings.LatencyLowMS
+	LatencyBalancedMS      = settings.LatencyBalancedMS
+	LatencyStandardMS      = settings.LatencyStandardMS
+	LatencyStableMS        = settings.LatencyStableMS
+	DefaultLatencyCustomMS = settings.DefaultLatencyCustomMS
+)
+
 // DeviceView represents a discovered or manually added HomePod shown in the UI.
 type DeviceView struct {
 	ID         string  `json:"id"`
@@ -63,6 +82,12 @@ type Snapshot struct {
 	CaptureName        string         `json:"captureName,omitempty"`
 	CaptureEndpointID  string         `json:"captureEndpointId,omitempty"`
 	CaptureError       string         `json:"captureError,omitempty"`
+	LatencyMode        string         `json:"latencyMode"`
+	LatencyMS          int            `json:"latencyMs"`
+	LatencyCustomMS    int            `json:"latencyCustomMs"`
+	ReceiverLatencyMS  int            `json:"receiverLatencyMs,omitempty"`
+	StutterNotify      bool           `json:"stutterNotify"`
+	StutterAlertSeq    uint64         `json:"stutterAlertSeq,omitempty"`
 	Devices            []DeviceView   `json:"devices"`
 	LightMode          LightMode      `json:"lightMode"`
 	ScreenBeforeOff    bool           `json:"screenBeforeOff,omitempty"`
@@ -99,6 +124,8 @@ type Command struct {
 	PresetID  string    `json:"presetId,omitempty"`
 	Colors    [3]string `json:"colors,omitempty"`
 	ImageData []byte    `json:"imageData,omitempty"`
-	ImageMIME string    `json:"imageMime,omitempty"`
-	FilePath  string    `json:"filePath,omitempty"`
+	ImageMIME   string    `json:"imageMime,omitempty"`
+	FilePath    string    `json:"filePath,omitempty"`
+	LatencyMode string    `json:"latencyMode,omitempty"`
+	LatencyMS   int       `json:"latencyMs,omitempty"`
 }

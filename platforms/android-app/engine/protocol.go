@@ -53,6 +53,8 @@ type inboundMsg struct {
 	ScreenRGB   []byte        `json:"screenRgb,omitempty"`
 	Fallback    bool          `json:"fallback,omitempty"`
 	MaxLines    int           `json:"maxLines,omitempty"`
+	LatencyMode string        `json:"latencyMode,omitempty"`
+	LatencyMS   int           `json:"latencyMs,omitempty"`
 }
 
 type outboundMsg struct {
@@ -129,8 +131,12 @@ func dispatchCommand(ctrl *api.Controller, msg inboundMsg, screenSamples *atomic
 		return "", nil
 	case "autoConnectLast":
 		return "", ctrl.SetAutoConnectLast(msg.Enabled)
+	case "stutterNotify":
+		return "", ctrl.SetStutterNotify(msg.Enabled)
 	case "muteLocal":
 		return "", ctrl.SetMuteLocalOnConnect(msg.Enabled)
+	case "setLatency":
+		return "", ctrl.SetLatency(msg.LatencyMode, msg.LatencyMS)
 	case "resume":
 		ctrl.Resumed()
 		return "", nil

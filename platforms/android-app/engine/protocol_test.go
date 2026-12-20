@@ -89,4 +89,26 @@ func TestDispatchLightAndScreenCommands(t *testing.T) {
 	if samples.Load() != 1 {
 		t.Fatalf("expected screenSamples=1, got %d", samples.Load())
 	}
+
+	if _, err := dispatchCommand(ctrl, inboundMsg{Action: "setLatency", LatencyMode: api.LatencyBalanced}, nil); err != nil {
+		t.Fatalf("setLatency balanced: %v", err)
+	}
+	if snap := ctrl.Snapshot(); snap.LatencyMode != api.LatencyBalanced || snap.LatencyMS != api.LatencyBalancedMS {
+		t.Fatalf("unexpected balanced latency snapshot: %+v", snap)
+	}
+	if _, err := dispatchCommand(ctrl, inboundMsg{Action: "setLatency", LatencyMode: api.LatencyCustom, LatencyMS: 900}, nil); err != nil {
+		t.Fatalf("setLatency custom: %v", err)
+	}
+	if snap := ctrl.Snapshot(); snap.LatencyMode != api.LatencyCustom || snap.LatencyMS != 900 || snap.LatencyCustomMS != 900 {
+		t.Fatalf("unexpected custom latency snapshot: %+v", snap)
+	}
+	if _, err := dispatchCommand(ctrl, inboundMsg{Action: "setLatency", LatencyMode: api.LatencyCustom, LatencyMS: 5}, nil); err == nil {
+		t.Fatal("expected error for invalid latency")
+	}
+	if _, err := dispatchCommand(ctrl, inboundMsg{Action: "stutterNotify", Enabled: false}, nil); err != nil {
+		t.Fatalf("stutterNotify false: %v", err)
+	}
+	if ctrl.Snapshot().StutterNotify {
+		t.Fatal("expected StutterNotify=false")
+	}
 }

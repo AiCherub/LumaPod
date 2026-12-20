@@ -14,6 +14,7 @@ class LumaApplication : Application() {
     companion object {
         const val CHANNEL_STREAM = "lumapod_stream"
         const val CHANNEL_CAPTURE = "lumapod_capture"
+        const val CHANNEL_STUTTER = "lumapod_stutter"
         const val PREFS_UI = "lumapod_ui_prefs"
         const val KEY_THEME_MODE = "theme_mode"
         const val KEY_DYNAMIC_COLOR = "dynamic_color"
@@ -48,6 +49,16 @@ class LumaApplication : Application() {
                 localized.getString(R.string.notif_channel_capture),
                 NotificationManager.IMPORTANCE_HIGH
             ).apply { setShowBadge(false) }
+        )
+        manager.createNotificationChannel(
+            NotificationChannel(
+                CHANNEL_STUTTER,
+                localized.getString(R.string.notif_channel_stutter),
+                NotificationManager.IMPORTANCE_HIGH
+            ).apply {
+                description = localized.getString(R.string.notif_channel_stutter_desc)
+                setShowBadge(false)
+            }
         )
     }
 

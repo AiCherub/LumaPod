@@ -22,17 +22,17 @@ func TestAboutMetadataHelpers(t *testing.T) {
 	})
 	i18n.SetPreference(api.LocaleZhHans)
 
-	AppVersion = "1.0.0"
-	if got := aboutVersionBadge(); got != "v1.0.0-Windows" {
-		t.Fatalf("aboutVersionBadge() = %q, want v1.0.0-Windows", got)
+	AppVersion = "1.1.0"
+	if got := aboutVersionBadge(); got != "v1.1.0-Windows" {
+		t.Fatalf("aboutVersionBadge() = %q, want v1.1.0-Windows", got)
 	}
 	AppVersion = "v2.0.1"
 	if got := aboutVersionBadge(); got != "v2.0.1-Windows" {
 		t.Fatalf("aboutVersionBadge() = %q, want v2.0.1-Windows", got)
 	}
 	AppVersion = ""
-	if got := aboutVersionBadge(); got != "v1.0.0-Windows" {
-		t.Fatalf("empty aboutVersionBadge() = %q, want v1.0.0-Windows", got)
+	if got := aboutVersionBadge(); got != "v1.1.0-Windows" {
+		t.Fatalf("empty aboutVersionBadge() = %q, want v1.1.0-Windows", got)
 	}
 
 	BuildTime = "2026-12-17 10:30:00 UTC+08:00"

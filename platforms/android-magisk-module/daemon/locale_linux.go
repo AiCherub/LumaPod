@@ -7,6 +7,7 @@ import (
 	"context"
 	"os/exec"
 	"strings"
+	"sync"
 	"time"
 )
 
@@ -46,4 +47,23 @@ func detectSenderName() string {
 		return "LumaPod · " + model
 	}
 	return "LumaPod · Android"
+}
+
+var (
+	tvDetectOnce sync.Once
+	tvDeviceFlag bool
+)
+
+func detectTvDevice() bool {
+	tvDetectOnce.Do(func() {
+		ctx, cancel := context.WithTimeout(context.Background(), 2*time.Second)
+		defer cancel()
+		var features string
+		if out, err := exec.CommandContext(ctx, "/system/bin/pm", "list", "features").Output(); err == nil {
+			features = string(out)
+		}
+		chars := readAndroidProp("ro.build.characteristics")
+		tvDeviceFlag = isTvFeaturesDump(features, chars)
+	})
+	return tvDeviceFlag
 }

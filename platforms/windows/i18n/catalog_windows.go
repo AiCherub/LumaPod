@@ -61,8 +61,15 @@ type Catalog struct {
 	MenuAbout                     string
 	MenuQuit                      string
 	MenuMuteLocalOnConnect        string
+	MenuStutterNotify             string
 	MenuCaptureDevice             string
 	MenuFollowSystemDefaultOutput string
+	MenuLatency                   string
+	LatencyLow                    string
+	LatencyBalanced               string
+	LatencyStandard               string
+	LatencyStable                 string
+	LatencyCustomFmt              string
 	MenuLanguage                  string
 	MenuLanguageSystem            string
 	MenuOpenSoundSettings         string
@@ -85,6 +92,11 @@ type Catalog struct {
 	ErrSetColorTitle    string
 	ErrImportImageTitle string
 	ErrAutostartTitle   string
+	ErrSetLatencyTitle  string
+
+	// Stutter notifications (tray/tray_windows.go)
+	StutterNotifyTitle   string
+	StutterNotifyBodyFmt string
 
 	// Win32 dialogs (dialogs/dialogs_windows.go)
 	ImageFilterImages    string
@@ -96,6 +108,7 @@ type Catalog struct {
 	AddDevicePortLabel   string
 	AddDevicePassLabel   string
 	AddDeviceBtnAdd      string
+	BtnOK                string
 	BtnCancel            string
 	BtnContinue          string
 	AddDeviceErrTitle    string
@@ -103,8 +116,11 @@ type Catalog struct {
 	AddDeviceErrPort     string
 	PairingPINTitle      string
 	PairingPINPromptFmt  string
-	PairingPassTitle     string
-	PairingPassPromptFmt string
+	PairingPassTitle      string
+	PairingPassPromptFmt  string
+	LatencyDialogTitle    string
+	LatencyDialogPrompt   string
+	LatencyDialogErrRange string
 
 	// About dialog (dialogs/about_windows.go & dialogs/projects_windows.go)
 	AboutTitle          string
@@ -180,8 +196,15 @@ var catalogs = map[string]*Catalog{
 		MenuAbout:                     "关于此程序",
 		MenuQuit:                      "退出 LumaPod",
 		MenuMuteLocalOnConnect:        "连接时静音本机扬声器",
+		MenuStutterNotify:             "检测到卡顿时弹出通知",
 		MenuCaptureDevice:             "采集音频设备",
 		MenuFollowSystemDefaultOutput: "跟随系统默认输出",
+		MenuLatency:                   "连接延迟",
+		LatencyLow:                    "低延迟 (200 ms)",
+		LatencyBalanced:               "均衡 (500 ms)",
+		LatencyStandard:               "标准 (1.5 s)",
+		LatencyStable:                 "稳定 (2 s)",
+		LatencyCustomFmt:              "自定义 (%s)…",
 		MenuLanguage:                  "语言",
 		MenuLanguageSystem:            "跟随系统",
 		MenuOpenSoundSettings:         "打开 Windows 声音设置…",
@@ -205,6 +228,10 @@ var catalogs = map[string]*Catalog{
 		ErrSetColorTitle:    "设置颜色失败",
 		ErrImportImageTitle: "导入图片失败",
 		ErrAutostartTitle:   "开机自启设置失败",
+		ErrSetLatencyTitle:  "设置连接延迟失败",
+
+		StutterNotifyTitle:   "检测到音频卡顿",
+		StutterNotifyBodyFmt: "当前连接延迟为 %s，可在「音频与设置 → 连接延迟」中选择更高延迟以提升稳定性。",
 
 		ImageFilterImages:    "图片文件",
 		ImageFilterAll:       "所有文件",
@@ -215,6 +242,7 @@ var catalogs = map[string]*Catalog{
 		AddDevicePortLabel:   "端口（默认 7000）：",
 		AddDevicePassLabel:   "AirPlay 密码（选填）：",
 		AddDeviceBtnAdd:      "添加",
+		BtnOK:                "确定",
 		BtnCancel:            "取消",
 		BtnContinue:          "继续",
 		AddDeviceErrTitle:    "添加 HomePod",
@@ -222,8 +250,11 @@ var catalogs = map[string]*Catalog{
 		AddDeviceErrPort:     "端口必须是 1 到 65535 之间的数字。",
 		PairingPINTitle:      "输入 AirPlay 配对码",
 		PairingPINPromptFmt:  "请输入 %s 显示的配对码：",
-		PairingPassTitle:     "输入 AirPlay 密码",
-		PairingPassPromptFmt: "请输入 %s 的 AirPlay 访问密码：",
+		PairingPassTitle:      "输入 AirPlay 密码",
+		PairingPassPromptFmt:  "请输入 %s 的 AirPlay 访问密码：",
+		LatencyDialogTitle:    "自定义连接延迟",
+		LatencyDialogPrompt:   "请输入连接缓冲延迟（20–2000 毫秒）：",
+		LatencyDialogErrRange: "连接延迟必须是 20 到 2000 之间的整数（毫秒）。",
 
 		AboutTitle:          "关于此程序",
 		AboutDevBuild:       "开发构建",
@@ -308,8 +339,15 @@ var catalogs = map[string]*Catalog{
 		MenuAbout:                     "關於此程式",
 		MenuQuit:                      "結束 LumaPod",
 		MenuMuteLocalOnConnect:        "連線時靜音本機揚聲器",
+		MenuStutterNotify:             "偵測到卡頓時彈出通知",
 		MenuCaptureDevice:             "擷取音訊裝置",
 		MenuFollowSystemDefaultOutput: "跟隨系統預設輸出",
+		MenuLatency:                   "連線延遲",
+		LatencyLow:                    "低延遲 (200 ms)",
+		LatencyBalanced:               "均衡 (500 ms)",
+		LatencyStandard:               "標準 (1.5 s)",
+		LatencyStable:                 "穩定 (2 s)",
+		LatencyCustomFmt:              "自訂 (%s)…",
 		MenuLanguage:                  "語言",
 		MenuLanguageSystem:            "跟隨系統",
 		MenuOpenSoundSettings:         "開啟 Windows 音效設定…",
@@ -333,6 +371,10 @@ var catalogs = map[string]*Catalog{
 		ErrSetColorTitle:    "設定顏色失敗",
 		ErrImportImageTitle: "匯入圖片失敗",
 		ErrAutostartTitle:   "開機自動啟動設定失敗",
+		ErrSetLatencyTitle:  "設定連線延遲失敗",
+
+		StutterNotifyTitle:   "偵測到音訊卡頓",
+		StutterNotifyBodyFmt: "目前連線延遲為 %s，可在「音訊與設定 → 連線延遲」中選擇更高延遲以提升穩定性。",
 
 		ImageFilterImages:    "圖片檔案",
 		ImageFilterAll:       "所有檔案",
@@ -343,6 +385,7 @@ var catalogs = map[string]*Catalog{
 		AddDevicePortLabel:   "連接埠（預設 7000）：",
 		AddDevicePassLabel:   "AirPlay 密碼（選填）：",
 		AddDeviceBtnAdd:      "新增",
+		BtnOK:                "確定",
 		BtnCancel:            "取消",
 		BtnContinue:          "繼續",
 		AddDeviceErrTitle:    "新增 HomePod",
@@ -350,8 +393,11 @@ var catalogs = map[string]*Catalog{
 		AddDeviceErrPort:     "連接埠必須是 1 到 65535 之間的數字。",
 		PairingPINTitle:      "輸入 AirPlay 配對碼",
 		PairingPINPromptFmt:  "請輸入 %s 顯示的配對碼：",
-		PairingPassTitle:     "輸入 AirPlay 密碼",
-		PairingPassPromptFmt: "請輸入 %s 的 AirPlay 存取密碼：",
+		PairingPassTitle:      "輸入 AirPlay 密碼",
+		PairingPassPromptFmt:  "請輸入 %s 的 AirPlay 存取密碼：",
+		LatencyDialogTitle:    "自訂連線延遲",
+		LatencyDialogPrompt:   "請輸入連線緩衝延遲（20–2000 毫秒）：",
+		LatencyDialogErrRange: "連線延遲必須是 20 到 2000 之間的整數（毫秒）。",
 
 		AboutTitle:          "關於此程式",
 		AboutDevBuild:       "開發建置",
@@ -436,8 +482,15 @@ var catalogs = map[string]*Catalog{
 		MenuAbout:                     "このアプリについて",
 		MenuQuit:                      "LumaPod を終了",
 		MenuMuteLocalOnConnect:        "接続時に PC スピーカーをミュート",
+		MenuStutterNotify:             "途切れ検出時に通知を表示",
 		MenuCaptureDevice:             "キャプチャ音声デバイス",
 		MenuFollowSystemDefaultOutput: "システム既定の出力に従う",
+		MenuLatency:                   "接続遅延",
+		LatencyLow:                    "低遅延 (200 ms)",
+		LatencyBalanced:               "バランス (500 ms)",
+		LatencyStandard:               "標準 (1.5 s)",
+		LatencyStable:                 "安定 (2 s)",
+		LatencyCustomFmt:              "カスタム (%s)…",
 		MenuLanguage:                  "言語",
 		MenuLanguageSystem:            "システムに従う",
 		MenuOpenSoundSettings:         "Windows サウンド設定を開く…",
@@ -461,6 +514,10 @@ var catalogs = map[string]*Catalog{
 		ErrSetColorTitle:    "カラー設定エラー",
 		ErrImportImageTitle: "画像のインポートに失敗",
 		ErrAutostartTitle:   "自動起動の設定に失敗",
+		ErrSetLatencyTitle:  "接続遅延の設定に失敗",
+
+		StutterNotifyTitle:   "音声の途切れを検出しました",
+		StutterNotifyBodyFmt: "現在の接続遅延は %s です。「オーディオと設定 → 接続遅延」でより高い遅延を選ぶと安定性が向上します。",
 
 		ImageFilterImages:    "画像ファイル",
 		ImageFilterAll:       "すべてのファイル",
@@ -471,6 +528,7 @@ var catalogs = map[string]*Catalog{
 		AddDevicePortLabel:   "ポート（既定 7000）：",
 		AddDevicePassLabel:   "AirPlay パスワード（任意）：",
 		AddDeviceBtnAdd:      "追加",
+		BtnOK:                "OK",
 		BtnCancel:            "キャンセル",
 		BtnContinue:          "続行",
 		AddDeviceErrTitle:    "HomePod を追加",
@@ -478,8 +536,11 @@ var catalogs = map[string]*Catalog{
 		AddDeviceErrPort:     "ポート番号は 1〜65535 の数値で入力してください。",
 		PairingPINTitle:      "AirPlay ペアリングコードを入力",
 		PairingPINPromptFmt:  "%s に表示されたペアリングコードを入力してください：",
-		PairingPassTitle:     "AirPlay パスワードを入力",
-		PairingPassPromptFmt: "%s の AirPlay アクセスパスワードを入力してください：",
+		PairingPassTitle:      "AirPlay パスワードを入力",
+		PairingPassPromptFmt:  "%s の AirPlay アクセスパスワードを入力してください：",
+		LatencyDialogTitle:    "カスタム接続遅延",
+		LatencyDialogPrompt:   "接続バッファ遅延を入力してください（20〜2000 ミリ秒）：",
+		LatencyDialogErrRange: "接続遅延は 20〜2000 の整数（ミリ秒）で入力してください。",
 
 		AboutTitle:          "このアプリについて",
 		AboutDevBuild:       "開発ビルド",
@@ -564,8 +625,15 @@ var catalogs = map[string]*Catalog{
 		MenuAbout:                     "프로그램 정보",
 		MenuQuit:                      "LumaPod 종료",
 		MenuMuteLocalOnConnect:        "연결 시 PC 스피커 음소거",
+		MenuStutterNotify:             "끊김 감지 시 알림 표시",
 		MenuCaptureDevice:             "오디오 캡처 기기",
 		MenuFollowSystemDefaultOutput: "시스템 기본 출력 따르기",
+		MenuLatency:                   "연결 지연",
+		LatencyLow:                    "저지연 (200 ms)",
+		LatencyBalanced:               "균형 (500 ms)",
+		LatencyStandard:               "표준 (1.5 s)",
+		LatencyStable:                 "안정 (2 s)",
+		LatencyCustomFmt:              "사용자 지정 (%s)…",
 		MenuLanguage:                  "언어",
 		MenuLanguageSystem:            "시스템 설정",
 		MenuOpenSoundSettings:         "Windows 소리 설정 열기…",
@@ -589,6 +657,10 @@ var catalogs = map[string]*Catalog{
 		ErrSetColorTitle:    "색상 설정 실패",
 		ErrImportImageTitle: "이미지 가져오기 실패",
 		ErrAutostartTitle:   "자동 실행 설정 실패",
+		ErrSetLatencyTitle:  "연결 지연 설정 실패",
+
+		StutterNotifyTitle:   "오디오 끊김 감지됨",
+		StutterNotifyBodyFmt: "현재 연결 지연은 %s입니다. 「오디오 및 설정 → 연결 지연」에서 더 높은 지연 시간을 선택하면 안정성이 향상됩니다.",
 
 		ImageFilterImages:    "이미지 파일",
 		ImageFilterAll:       "모든 파일",
@@ -599,6 +671,7 @@ var catalogs = map[string]*Catalog{
 		AddDevicePortLabel:   "포트 (기본 7000):",
 		AddDevicePassLabel:   "AirPlay 암호 (선택 사항):",
 		AddDeviceBtnAdd:      "추가",
+		BtnOK:                "확인",
 		BtnCancel:            "취소",
 		BtnContinue:          "계속",
 		AddDeviceErrTitle:    "HomePod 추가",
@@ -606,8 +679,11 @@ var catalogs = map[string]*Catalog{
 		AddDeviceErrPort:     "포트 번호는 1에서 65535 사이의 숫자여야 합니다.",
 		PairingPINTitle:      "AirPlay 페어링 코드 입력",
 		PairingPINPromptFmt:  "%s에 표시된 페어링 코드를 입력하세요:",
-		PairingPassTitle:     "AirPlay 암호 입력",
-		PairingPassPromptFmt: "%s의 AirPlay 암호를 입력하세요:",
+		PairingPassTitle:      "AirPlay 암호 입력",
+		PairingPassPromptFmt:  "%s의 AirPlay 암호를 입력하세요:",
+		LatencyDialogTitle:    "사용자 지정 연결 지연",
+		LatencyDialogPrompt:   "연결 버퍼 지연 시간을 입력하세요 (20–2000 ms):",
+		LatencyDialogErrRange: "연결 지연 시간은 20에서 2000 사이의 정수(ms)여야 합니다.",
 
 		AboutTitle:          "프로그램 정보",
 		AboutDevBuild:       "개발 빌드",
@@ -692,8 +768,15 @@ var catalogs = map[string]*Catalog{
 		MenuAbout:                     "About LumaPod",
 		MenuQuit:                      "Quit LumaPod",
 		MenuMuteLocalOnConnect:        "Mute PC Speakers on Connect",
+		MenuStutterNotify:             "Notify When Stutter Detected",
 		MenuCaptureDevice:             "Audio Capture Device",
 		MenuFollowSystemDefaultOutput: "Follow System Default Output",
+		MenuLatency:                   "Connection Latency",
+		LatencyLow:                    "Low Latency (200 ms)",
+		LatencyBalanced:               "Balanced (500 ms)",
+		LatencyStandard:               "Standard (1.5 s)",
+		LatencyStable:                 "Stable (2 s)",
+		LatencyCustomFmt:              "Custom (%s)…",
 		MenuLanguage:                  "Language",
 		MenuLanguageSystem:            "Follow System",
 		MenuOpenSoundSettings:         "Open Windows Sound Settings…",
@@ -717,6 +800,10 @@ var catalogs = map[string]*Catalog{
 		ErrSetColorTitle:    "Failed to Set Color",
 		ErrImportImageTitle: "Failed to Import Image",
 		ErrAutostartTitle:   "Startup Setting Failed",
+		ErrSetLatencyTitle:  "Failed to Set Connection Latency",
+
+		StutterNotifyTitle:   "Audio Stutter Detected",
+		StutterNotifyBodyFmt: "Current latency is %s. You can choose a higher latency under Audio & Settings → Connection Latency for smoother playback.",
 
 		ImageFilterImages:    "Image Files",
 		ImageFilterAll:       "All Files",
@@ -727,6 +814,7 @@ var catalogs = map[string]*Catalog{
 		AddDevicePortLabel:   "Port (default 7000):",
 		AddDevicePassLabel:   "AirPlay password (optional):",
 		AddDeviceBtnAdd:      "Add",
+		BtnOK:                "OK",
 		BtnCancel:            "Cancel",
 		BtnContinue:          "Continue",
 		AddDeviceErrTitle:    "Add HomePod",
@@ -734,8 +822,11 @@ var catalogs = map[string]*Catalog{
 		AddDeviceErrPort:     "Port must be a number between 1 and 65535.",
 		PairingPINTitle:      "Enter AirPlay Pairing Code",
 		PairingPINPromptFmt:  "Enter the pairing code shown on %s:",
-		PairingPassTitle:     "Enter AirPlay Password",
-		PairingPassPromptFmt: "Enter the AirPlay password for %s:",
+		PairingPassTitle:      "Enter AirPlay Password",
+		PairingPassPromptFmt:  "Enter the AirPlay password for %s:",
+		LatencyDialogTitle:    "Custom Connection Latency",
+		LatencyDialogPrompt:   "Enter connection buffer latency (20–2000 ms):",
+		LatencyDialogErrRange: "Latency must be an integer between 20 and 2000 ms.",
 
 		AboutTitle:          "About LumaPod",
 		AboutDevBuild:       "Dev Build",

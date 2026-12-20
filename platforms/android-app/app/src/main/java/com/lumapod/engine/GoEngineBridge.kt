@@ -211,6 +211,17 @@ class GoEngineBridge(
         JSONObject().put("action", "autoConnectLast").put("enabled", enabled)
     )
 
+    fun setStutterNotify(enabled: Boolean) = sendCommand(
+        JSONObject().put("action", "stutterNotify").put("enabled", enabled)
+    )
+
+    fun setLatency(mode: String, latencyMs: Int = 0) = sendCommand(
+        JSONObject()
+            .put("action", "setLatency")
+            .put("latencyMode", mode)
+            .apply { if (latencyMs > 0) put("latencyMs", latencyMs) }
+    )
+
     fun observeBonjour(records: JSONArray) = sendCommand(
         JSONObject().put("action", "observeBonjour").put("records", records)
     )

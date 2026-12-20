@@ -36,9 +36,10 @@ type Diagnostics struct {
 	SyncValid bool
 	// HasStats is false when no sender session exists, so the page can show
 	// no source instead of a healthy zero.
-	HasStats      bool
-	Retransmits   uint64
-	LateTicks     uint64
+	HasStats        bool
+	Retransmits     uint64
+	LateRetransmits uint64
+	LateTicks       uint64
 	SentBlocks    uint64
 	SendErrors    uint64
 	EncryptErrors uint64
@@ -50,9 +51,11 @@ type Diagnostics struct {
 	// counts: audio packets padded with silence, and samples the capture
 	// dropped, summed across members. The verdict reads only this span, so a
 	// join blip stops reading as stutter once it ages out.
-	RecentUnderruns uint64
-	RecentDropped   uint64
-	SendBufferMS    float64
+	RecentUnderruns       uint64
+	RecentDropped         uint64
+	RecentRetransmits     uint64
+	RecentLateRetransmits uint64
+	SendBufferMS          float64
 	BufferValid     bool
 	WiFi            sender.WiFiMetrics
 	// Degraded is true when the stability window saw a dropped sample, a
@@ -135,15 +138,17 @@ func (e *Engine) buildDiagnostics(now time.Time, dropped uint64) Diagnostics {
 func aggregateDiagnostics(members []sender.Stats, group GroupKind, groupSize int, groupName string,
 	reconnects int, sessionUptime time.Duration, recent stabilityCounts, now time.Time) Diagnostics {
 	d := Diagnostics{
-		Group:           group,
-		GroupSize:       groupSize,
-		GroupName:       groupName,
-		Reconnects:      reconnects,
-		SessionUptime:   sessionUptime,
-		RecentUnderruns: recent.Underruns,
-		RecentDropped:   recent.Dropped,
-		Degraded:        recent.Underruns > 0 || recent.Dropped > 0 || recent.SendErrors > 0 || recent.EncryptErrors > 0,
-		HasStats:        len(members) > 0,
+		Group:                 group,
+		GroupSize:             groupSize,
+		GroupName:             groupName,
+		Reconnects:            reconnects,
+		SessionUptime:         sessionUptime,
+		RecentUnderruns:       recent.Underruns,
+		RecentDropped:         recent.Dropped,
+		RecentRetransmits:     recent.Retransmits,
+		RecentLateRetransmits: recent.LateRetransmits,
+		Degraded:              recent.Underruns > 0 || recent.Dropped > 0 || recent.SendErrors > 0 || recent.EncryptErrors > 0,
+		HasStats:              len(members) > 0,
 	}
 	if len(members) == 0 {
 		return d
@@ -163,6 +168,7 @@ func aggregateDiagnostics(members []sender.Stats, group GroupKind, groupSize int
 			wifiAll = false
 		}
 		d.Retransmits += m.Retransmits
+		d.LateRetransmits += m.LateRetransmits
 		d.SentBlocks += m.SentBlocks
 		d.SendErrors += m.SendErrors
 		d.EncryptErrors += m.EncryptErrors

@@ -52,3 +52,48 @@ func TestRetransmitRejectsForeignSourceAndBoundsBurst(t *testing.T) {
 		t.Fatal("the budget did not reset in the next window")
 	}
 }
+
+func TestLateRetransmitDetection(t *testing.T) {
+	io := &audioRecordIO{}
+	s := New(io, Events{}, nil)
+	s.state = StateStreaming
+	s.hostIP = "192.168.1.20"
+	s.latencyMS = 200
+	s.receiverLatencyMS = 68 // effective budget 132 ms, late threshold 72 ms (~9 pkts)
+	s.sentBlocks = 50
+	s.seq = 50
+	now := time.Date(2026, 11, 11, 12, 0, 0, 0, time.UTC)
+	s.clock = func() time.Time { return now }
+	for i := 0; i < 50; i++ {
+		slot := i & (backlogSize - 1)
+		s.backlog[slot] = []byte{byte(i)}
+		s.backlogSeq[slot] = int32(i)
+		s.backlogRetransmits[slot] = 0
+	}
+	receiver := raopio.Endpoint{IP: "192.168.1.20", Port: 6000}
+
+	// Single fresh packet (behind=2 -> ~16 ms) should not count as late.
+	s.onControlDatagram(retransmitRequest(48, 1), receiver)
+	if st := s.Stats(); st.Retransmits != 1 || st.LateRetransmits != 0 {
+		t.Fatalf("fresh retransmit stats = %+v, want retransmits=1 late=0", st)
+	}
+
+	// Repeat request for the exact same packet counts as late.
+	s.onControlDatagram(retransmitRequest(48, 1), receiver)
+	if st := s.Stats(); st.Retransmits != 2 || st.LateRetransmits != 1 {
+		t.Fatalf("repeat retransmit stats = %+v, want retransmits=2 late=1", st)
+	}
+
+	// Near-deadline packet (behind=10 -> ~79 ms >= 72 ms) counts as late.
+	s.onControlDatagram(retransmitRequest(40, 1), receiver)
+	if st := s.Stats(); st.Retransmits != 3 || st.LateRetransmits != 2 {
+		t.Fatalf("near-deadline retransmit stats = %+v, want retransmits=3 late=2", st)
+	}
+
+	// Backlog miss for an older packet also counts as late.
+	s.backlogSeq[10] = -1
+	s.onControlDatagram(retransmitRequest(10, 1), receiver)
+	if st := s.Stats(); st.LateRetransmits != 3 {
+		t.Fatalf("backlog miss late retransmits = %d, want 3", st.LateRetransmits)
+	}
+}

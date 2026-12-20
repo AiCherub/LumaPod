@@ -68,6 +68,11 @@ func (a *audio) controls(ctx context.Context, c *api.Controller, out io.Writer, 
 		if !a.connected.Load() || ctx.Err() != nil {
 			return nil
 		}
+		if pending := a.takePendingToast(); pending != "" {
+			if err := sendToast(out, in, pending); err != nil {
+				return err
+			}
+		}
 		if power, err := request(readPower); err != nil {
 			return err
 		} else if power == powerShutdown {

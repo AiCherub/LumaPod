@@ -7,9 +7,12 @@
     <string name="notif_channel_stream">オーディオ転送サービス</string>
     <string name="notif_channel_capture">起動時再接続のキャプチャ許可通知</string>
     <string name="notif_channel_stream_desc">バックグラウンドでの AirPlay 音声配信と HomePod トップライト制御を維持します</string>
+    <string name="notif_channel_stutter">音声途切れ通知</string>
+    <string name="notif_channel_stutter_desc">音声の途切れを検出したときに接続遅延を引き上げる提案を表示します</string>
 
     <!-- Navigation & Common -->
     <string name="nav_devices">デバイス</string>
+    <string name="nav_audio">オーディオ</string>
     <string name="nav_glow">ライト</string>
     <string name="nav_settings">設定</string>
     <string name="action_cancel">キャンセル</string>
@@ -177,6 +180,8 @@
     <string name="settings_autoconnect_sub_magisk">端末の起動やスリープ復帰後に前回の HomePod へ自動再接続します（待機 2 分）</string>
     <string name="settings_autoconnect_sub_embedded">起動またはアプリ開始時に前回の HomePod へ自動再接続します（検出待機 60 秒）。</string>
     <string name="settings_autoconnect_sub_embedded_q">起動またはアプリ開始時に前回の HomePod へ自動再接続します（検出待機 60 秒）。起動再接続後にキャプチャ許可を求めます。</string>
+    <string name="settings_stutter_notify_title">途切れ検出時に通知を表示</string>
+    <string name="settings_stutter_notify_sub">Android TV では Toast 表示、その他のデバイスではシステム通知で高い接続遅延の選択を案内します</string>
     <string name="settings_group_perm">システム権限とバックグラウンド</string>
     <string name="settings_notif_access_title">アルバムアート読み取り（通知へのアクセス）</string>
     <string name="settings_notif_access_sub">Spotify などの音楽プレイヤーから再生中のアルバムアートを読み取ります</string>
@@ -355,6 +360,30 @@
     <string name="notif_action_light_off">消灯</string>
     <string name="notif_action_light_on">点灯</string>
     <string name="notif_action_stop_service">サービス終了</string>
+
+    <!-- Audio Settings Tab & Stutter Alerts -->
+    <string name="audio_latency_section_title">接続遅延</string>
+    <string name="audio_latency_hint">低い遅延は動画やゲームの同期に適し、高い遅延は Wi-Fi の揺らぎや周辺機器の干渉を吸収します。接続中に変更すると一時的に再接続します。</string>
+    <string name="audio_latency_low_title">低遅延</string>
+    <string name="audio_latency_low_desc">安定した Wi-Fi 環境での動画視聴やゲームに最適</string>
+    <string name="audio_latency_balanced_title">バランス</string>
+    <string name="audio_latency_balanced_desc">応答性を保ちながら一時的なパケットロスを吸収</string>
+    <string name="audio_latency_standard_title">標準</string>
+    <string name="audio_latency_standard_desc">混雑した Wi-Fi や周辺 Apple デバイスの干渉に強い設定</string>
+    <string name="audio_latency_stable_title">安定</string>
+    <string name="audio_latency_stable_desc">Apple 標準の AirPlay 2 バッファと同等で最も安定</string>
+    <string name="audio_latency_custom_title">カスタム</string>
+    <string name="audio_latency_custom_desc">20 ms 〜 2000 ms の範囲で細かく調整</string>
+    <string name="audio_latency_decrease">遅延を 50 ms 減らす</string>
+    <string name="audio_latency_increase">遅延を 50 ms 増やす</string>
+    <string name="audio_latency_custom_value">目標遅延: %1$s</string>
+    <string name="audio_latency_apply">適用</string>
+    <string name="audio_status_section_title">音声配信ステータス</string>
+    <string name="audio_receiver_latency_fmt">受信側の描画遅延: %1$s</string>
+    <string name="audio_stutter_tip">ヒント: iPhone のロック解除時や混雑した Wi-Fi で音が途切れる場合は、「バランス (500 ms)」以上をお試しください。</string>
+    <string name="stutter_alert_title">音声の途切れを検出しました</string>
+    <string name="stutter_alert_body">現在の接続遅延は %1$s です。タップしてオーディオ設定を開き、より高い遅延を選択できます。</string>
+    <string name="stutter_alert_toast">音声の途切れを検出しました（現在 %1$s）。LumaPod「オーディオ」で高い遅延を選択できます</string>
 
     <!-- Core Engine Keyed Errors -->
     <string name="engine_err_device_missing">選択した HomePod が見つからないか削除されました</string>

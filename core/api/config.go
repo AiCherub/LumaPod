@@ -33,8 +33,12 @@ type AppConfig struct {
 	CustomImageName   string    `json:"customImageName,omitempty"`
 	CustomImageColors [3]string `json:"customImageColors,omitempty"`
 	AutoConnectLast   bool      `json:"autoConnectLast"`
+	StutterNotify     bool      `json:"stutterNotify"`
 	LastConnectedID   string    `json:"lastConnectedId,omitempty"`
 	Language          string    `json:"language,omitempty"`
+	LatencyMode       string    `json:"latencyMode,omitempty"`
+	LatencyMS         int       `json:"latencyMs,omitempty"`
+	LatencyCustomMS   int       `json:"latencyCustomMs,omitempty"`
 }
 
 func defaultAppConfig() AppConfig {
@@ -44,6 +48,7 @@ func defaultAppConfig() AppConfig {
 		PresetID:        def.ID,
 		Colors:          def.Colors,
 		AutoConnectLast: true,
+		StutterNotify:   true,
 	}
 }
 
@@ -77,6 +82,12 @@ func (s *configStore) Load() AppConfig {
 	}
 	if _, err := ParsePalette(cfg.Colors); err != nil {
 		cfg.Colors = allPresets[0].Colors
+	}
+	if cfg.LatencyMode != "" || cfg.LatencyMS != 0 {
+		mode, ms, custom := normalizeLatencyConfig(cfg.LatencyMode, cfg.LatencyMS, cfg.LatencyCustomMS)
+		cfg.LatencyMode = mode
+		cfg.LatencyMS = ms
+		cfg.LatencyCustomMS = custom
 	}
 	return cfg
 }

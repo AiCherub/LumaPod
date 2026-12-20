@@ -266,3 +266,35 @@ func TestDisconnectAndWaitIdleController(t *testing.T) {
 		t.Fatal("expected false for already-idle controller")
 	}
 }
+
+func TestStutterToastTextAndTvFeatureDetection(t *testing.T) {
+	for _, tc := range []struct {
+		locale string
+		ms     int
+		want   string
+	}{
+		{api.LocaleZhHans, 200, "200 ms"},
+		{api.LocaleZhHant, 500, "500 ms"},
+		{api.LocaleJa, 1500, "1.5 s"},
+		{api.LocaleKo, 1000, "1 s"},
+		{api.LocaleEn, 200, "200 ms"},
+	} {
+		got := stutterToastTextForLocale(tc.ms, tc.locale)
+		if !strings.Contains(got, tc.want) {
+			t.Errorf("locale %s (%d ms): %q missing %q", tc.locale, tc.ms, got, tc.want)
+		}
+	}
+
+	if !isTvFeaturesDump("feature:android.software.leanback\nfeature:android.hardware.wifi\n", "") {
+		t.Fatal("leanback feature should detect TV")
+	}
+	if !isTvFeaturesDump("feature:android.hardware.wifi\n", "") {
+		t.Fatal("non-touchscreen device should detect TV")
+	}
+	if isTvFeaturesDump("feature:android.hardware.touchscreen\nfeature:android.hardware.wifi\n", "default") {
+		t.Fatal("touchscreen phone should not detect TV")
+	}
+	if !isTvFeaturesDump("", "nosdcard,tv") {
+		t.Fatal("ro.build.characteristics=tv should detect TV")
+	}
+}

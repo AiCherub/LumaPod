@@ -13,6 +13,7 @@ import (
 	"math"
 	"os"
 	"os/exec"
+	"strconv"
 	"strings"
 	"sync"
 	"sync/atomic"
@@ -38,12 +39,14 @@ type audio struct {
 	apk           string
 	source        *capture.ExternalSource
 	mu            sync.Mutex
-	status        status
-	last          time.Time
-	standbyTarget string
-	connected     atomic.Bool
-	remoteVolume  atomic.Int32
-	screen        atomic.Bool
+	status         status
+	last           time.Time
+	standbyTarget  string
+	pendingToast   string
+	connected      atomic.Bool
+	remoteVolume   atomic.Int32
+	lastStutterSeq atomic.Uint64
+	screen         atomic.Bool
 	albumFallback atomic.Bool
 	shuttingDown  atomic.Bool
 	changed       chan struct{}
@@ -157,6 +160,51 @@ func (a *audio) onChange(s api.Snapshot) {
 		case a.changed <- struct{}{}:
 		default:
 		}
+	}
+	if s.StutterAlertSeq > 0 {
+		prev := a.lastStutterSeq.Load()
+		if s.StutterAlertSeq > prev && a.lastStutterSeq.CompareAndSwap(prev, s.StutterAlertSeq) {
+			go a.dispatchStutterAlert(s.LatencyMS)
+		}
+	}
+}
+
+func (a *audio) queueToast(message string) {
+	if strings.TrimSpace(message) == "" {
+		return
+	}
+	a.mu.Lock()
+	a.pendingToast = message
+	a.mu.Unlock()
+}
+
+func (a *audio) takePendingToast() string {
+	a.mu.Lock()
+	msg := a.pendingToast
+	a.pendingToast = ""
+	a.mu.Unlock()
+	return msg
+}
+
+func (a *audio) dispatchStutterAlert(latencyMS int) {
+	if detectTvDevice() {
+		a.queueToast(stutterToastText(latencyMS))
+		return
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	defer cancel()
+	cmd := exec.CommandContext(
+		ctx,
+		"/system/bin/am",
+		"broadcast",
+		"--user", "current",
+		"-n", "com.lumapod/.service.StutterNoticeReceiver",
+		"-a", "com.lumapod.action.STUTTER_NOTICE",
+		"--ei", "latencyMs", strconv.Itoa(latencyMS),
+	)
+	if out, err := cmd.CombinedOutput(); err != nil {
+		log.Printf("stutter notification broadcast failed (%v: %s), falling back to toast", err, strings.TrimSpace(string(out)))
+		a.queueToast(stutterToastText(latencyMS))
 	}
 }
 

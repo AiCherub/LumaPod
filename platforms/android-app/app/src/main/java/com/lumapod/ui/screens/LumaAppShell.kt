@@ -73,6 +73,7 @@ import kotlinx.coroutines.flow.SharedFlow
 
 enum class LumaDestination(@StringRes val labelRes: Int, val icon: ImageVector) {
     DEVICES(R.string.nav_devices, LumaIcons.Speaker),
+    AUDIO(R.string.nav_audio, LumaIcons.GraphicEq),
     GLOW(R.string.nav_glow, LumaIcons.AutoAwesome),
     SETTINGS(R.string.nav_settings, Icons.Rounded.Settings)
 }
@@ -82,6 +83,8 @@ enum class LumaDestination(@StringRes val labelRes: Int, val icon: ImageVector) 
 fun LumaAppShell(
     uiState: LumaUiState,
     messages: SharedFlow<String>,
+    requestedDestination: LumaDestination? = null,
+    onRequestedDestinationHandled: () -> Unit = {},
     onConnect: (DeviceView) -> Unit,
     onDisconnect: () -> Unit,
     onRequestAudioCapture: () -> Unit,
@@ -89,6 +92,7 @@ fun LumaAppShell(
     onAddManualDevice: (host: String, port: Int, name: String, password: String) -> Unit,
     onRemoveManualDevice: (String) -> Unit,
     onVolumeChange: (Double) -> Unit,
+    onSetLatency: (mode: String, latencyMs: Int) -> Unit,
     onSubmitPin: (String) -> Unit,
     onSubmitPassword: (deviceId: String, targetId: String, password: String) -> Unit,
     onCancelPairing: () -> Unit,
@@ -97,6 +101,7 @@ fun LumaAppShell(
     onApplyCustomColors: (List<String>) -> Unit,
     onPickCustomImage: () -> Unit,
     onToggleAutoConnect: (Boolean) -> Unit,
+    onToggleStutterNotify: (Boolean) -> Unit,
     onToggleVolumeKeyHijack: (Boolean) -> Unit,
     onArmVolumeKeyHijack: (Boolean) -> Unit,
     onOpenAccessibilitySettings: () -> Unit,
@@ -126,6 +131,14 @@ fun LumaAppShell(
     LaunchedEffect(messages) {
         messages.collect { msg ->
             snackbarHostState.showSnackbar(msg)
+        }
+    }
+
+    LaunchedEffect(requestedDestination) {
+        if (requestedDestination != null) {
+            showAbout = false
+            destination = requestedDestination
+            onRequestedDestinationHandled()
         }
     }
 
@@ -181,11 +194,13 @@ fun LumaAppShell(
                     onOpenAddManual = { showAddManual = true },
                     onRequestRemoveManual = { pendingRemoveDevice = it },
                     onVolumeChange = onVolumeChange,
+                    onSetLatency = onSetLatency,
                     onSelectLightMode = onSelectLightMode,
                     onSelectPreset = onSelectPreset,
                     onOpenCustomColors = { showCustomColors = true },
                     onPickCustomImage = onPickCustomImage,
                     onToggleAutoConnect = onToggleAutoConnect,
+                    onToggleStutterNotify = onToggleStutterNotify,
                     onToggleVolumeKeyHijack = { wantOn ->
                         if (wantOn && !uiState.volumeKeyServiceEnabled) {
                             onArmVolumeKeyHijack(true)
@@ -306,11 +321,13 @@ fun LumaAppShell(
                             onOpenAddManual = { showAddManual = true },
                             onRequestRemoveManual = { pendingRemoveDevice = it },
                             onVolumeChange = onVolumeChange,
+                            onSetLatency = onSetLatency,
                             onSelectLightMode = onSelectLightMode,
                             onSelectPreset = onSelectPreset,
                             onOpenCustomColors = { showCustomColors = true },
                             onPickCustomImage = onPickCustomImage,
                             onToggleAutoConnect = onToggleAutoConnect,
+                            onToggleStutterNotify = onToggleStutterNotify,
                             onToggleVolumeKeyHijack = { wantOn ->
                                 if (wantOn && !uiState.volumeKeyServiceEnabled) {
                                     onArmVolumeKeyHijack(true)
@@ -473,11 +490,13 @@ private fun TabContent(
     onOpenAddManual: () -> Unit,
     onRequestRemoveManual: (DeviceView) -> Unit,
     onVolumeChange: (Double) -> Unit,
+    onSetLatency: (mode: String, latencyMs: Int) -> Unit,
     onSelectLightMode: (LightMode) -> Unit,
     onSelectPreset: (Preset) -> Unit,
     onOpenCustomColors: () -> Unit,
     onPickCustomImage: () -> Unit,
     onToggleAutoConnect: (Boolean) -> Unit,
+    onToggleStutterNotify: (Boolean) -> Unit,
     onToggleVolumeKeyHijack: (Boolean) -> Unit,
     onOpenNotificationAccess: () -> Unit,
     onOpenBootPopupSettings: () -> Unit,
@@ -505,6 +524,11 @@ private fun TabContent(
             onVolumeChange = onVolumeChange,
             modifier = modifier
         )
+        LumaDestination.AUDIO -> AudioTab(
+            uiState = uiState,
+            onSetLatency = onSetLatency,
+            modifier = modifier
+        )
         LumaDestination.GLOW -> GlowTab(
             uiState = uiState,
             showInlineHero = showInlineHero,
@@ -519,6 +543,7 @@ private fun TabContent(
         LumaDestination.SETTINGS -> SettingsTab(
             uiState = uiState,
             onToggleAutoConnect = onToggleAutoConnect,
+            onToggleStutterNotify = onToggleStutterNotify,
             onToggleVolumeKeyHijack = onToggleVolumeKeyHijack,
             onOpenNotificationAccess = onOpenNotificationAccess,
             onOpenBootPopupSettings = onOpenBootPopupSettings,

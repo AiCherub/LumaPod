@@ -81,6 +81,11 @@ const (
 	nifMessage = 0x00000001
 	nifIcon    = 0x00000002
 	nifTip     = 0x00000004
+	nifInfo    = 0x00000010
+
+	niifWarning = 0x00000002
+
+	ninBalloonUserClick = 0x0405
 
 	smCXSmIcon = 49
 )
@@ -145,6 +150,7 @@ type App struct {
 	ctrl         *api.Controller
 	volHooks     VolumeHooks
 	sampleScreen func() [3]string
+	showBalloon  func(title, body string)
 
 	hwnd              atomic.Uintptr
 	msgTaskbarCreated uint32
@@ -164,6 +170,7 @@ type App struct {
 	mu              sync.Mutex
 	dialogOpen      bool
 	promptedPairing string
+	lastStutterSeq  uint64
 }
 
 var (
@@ -276,13 +283,14 @@ func trayWndProc(hwnd uintptr, msg uint32, wParam, lParam uintptr) uintptr {
 	switch msg {
 	case wmTrayCallback:
 		ev := uint32(lParam & 0xFFFF)
-		if ev == wmLButtonUp || ev == wmRButtonUp || ev == wmContextMenu {
+		if ev == wmLButtonUp || ev == wmRButtonUp || ev == wmContextMenu || ev == ninBalloonUserClick {
 			app.showPopupMenu()
 		}
 		return 0
 	case wmStateChanged:
 		app.refreshTrayIcon(false)
 		app.maybePromptPairing()
+		app.maybeNotifyStutter()
 		app.syncOpenMenu(true)
 		return 0
 	case wmPreviewSampled:
@@ -504,6 +512,72 @@ func (a *App) removeTrayIcon() {
 	}
 	procShellNotifyIconW.Call(nimDelete, uintptr(unsafe.Pointer(&nid)))
 	a.trayAdded = false
+}
+
+func (a *App) maybeNotifyStutter() {
+	if a.ctrl == nil {
+		return
+	}
+	a.handleStutterSnapshot(a.ctrl.Snapshot())
+}
+
+func (a *App) handleStutterSnapshot(snap api.Snapshot) {
+	a.mu.Lock()
+	if snap.StutterAlertSeq == 0 || snap.StutterAlertSeq <= a.lastStutterSeq {
+		a.mu.Unlock()
+		return
+	}
+	a.lastStutterSeq = snap.StutterAlertSeq
+	notify := a.showBalloon
+	a.mu.Unlock()
+
+	cat := i18n.T()
+	title := cat.StutterNotifyTitle
+	body := fmt.Sprintf(cat.StutterNotifyBodyFmt, formatLatencyMS(snap.LatencyMS))
+	if notify != nil {
+		notify(title, body)
+		return
+	}
+	a.showBalloonNotification(title, body)
+}
+
+func (a *App) showBalloonNotification(title, body string) {
+	if !a.trayAdded {
+		return
+	}
+	nid := notifyIconDataW{
+		cbSize:      uint32(unsafe.Sizeof(notifyIconDataW{})),
+		hWnd:        a.hwnd.Load(),
+		uID:         1,
+		uFlags:      nifInfo,
+		dwInfoFlags: niifWarning,
+	}
+	copyUTF16(nid.szInfoTitle[:], title)
+	copyUTF16(nid.szInfo[:], body)
+	procShellNotifyIconW.Call(nimModify, uintptr(unsafe.Pointer(&nid)))
+}
+
+func (a *App) openCustomLatencyDialog(initialMS int) {
+	a.mu.Lock()
+	if a.dialogOpen {
+		a.mu.Unlock()
+		return
+	}
+	a.dialogOpen = true
+	a.mu.Unlock()
+	defer func() {
+		a.mu.Lock()
+		a.dialogOpen = false
+		a.mu.Unlock()
+	}()
+
+	ms, ok := dialogs.ShowLatencyDialog(0, initialMS)
+	if !ok || a.ctrl == nil {
+		return
+	}
+	if err := a.ctrl.SetLatency(api.LatencyCustom, ms); err != nil {
+		dialogs.ShowError(0, i18n.T().ErrSetLatencyTitle, err.Error())
+	}
 }
 
 func (a *App) maybePromptPairing() {

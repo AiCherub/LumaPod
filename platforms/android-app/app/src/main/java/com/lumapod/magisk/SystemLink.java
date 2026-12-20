@@ -95,7 +95,8 @@ public final class SystemLink {
         boolean[] ok = new boolean[1];
         toastHandler.post(() -> {
             try {
-                Toast.makeText(toastContext, message, Toast.LENGTH_SHORT).show();
+                int duration = message.length() > 24 ? Toast.LENGTH_LONG : Toast.LENGTH_SHORT;
+                Toast.makeText(toastContext, message, duration).show();
                 ok[0] = true;
             } catch (Exception | LinkageError e) {
                 e.printStackTrace(System.err);

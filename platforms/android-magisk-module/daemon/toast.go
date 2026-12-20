@@ -3,6 +3,7 @@ package main
 
 import (
 	"encoding/binary"
+	"fmt"
 	"strings"
 	"unicode/utf8"
 
@@ -38,6 +39,43 @@ func connectedToastTextForLocale(s api.Snapshot, locale string) string {
 
 func connectedToastText(s api.Snapshot) string {
 	return connectedToastTextForLocale(s, effectiveLocale())
+}
+
+func formatLatencyMS(ms int) string {
+	if ms <= 0 {
+		ms = api.LatencyLowMS
+	}
+	switch {
+	case ms >= 1000 && ms%1000 == 0:
+		return fmt.Sprintf("%d s", ms/1000)
+	case ms > 1000:
+		return fmt.Sprintf("%.1f s", float64(ms)/1000.0)
+	default:
+		return fmt.Sprintf("%d ms", ms)
+	}
+}
+
+func stutterToastTextForLocale(latencyMS int, locale string) string {
+	return formatStutterToast(formatLatencyMS(latencyMS), locale)
+}
+
+func stutterToastText(latencyMS int) string {
+	return stutterToastTextForLocale(latencyMS, effectiveLocale())
+}
+
+func isTvFeaturesDump(featuresOut, characteristics string) bool {
+	if strings.Contains(featuresOut, "android.software.leanback") {
+		return true
+	}
+	if strings.TrimSpace(featuresOut) != "" && !strings.Contains(featuresOut, "android.hardware.touchscreen") {
+		return true
+	}
+	for _, token := range strings.Split(strings.ToLower(characteristics), ",") {
+		if strings.TrimSpace(token) == "tv" {
+			return true
+		}
+	}
+	return false
 }
 
 func trimUTF8(s string, maxBytes int) string {

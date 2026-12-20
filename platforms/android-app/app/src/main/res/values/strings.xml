@@ -9,9 +9,12 @@
     <string name="notif_channel_stream">Audio Forwarding Service</string>
     <string name="notif_channel_capture">Boot Reconnect Capture Prompt</string>
     <string name="notif_channel_stream_desc">Keeps background AirPlay audio streaming and HomePod top-display ambient light control active</string>
+    <string name="notif_channel_stutter">Audio Stutter Alerts</string>
+    <string name="notif_channel_stutter_desc">Suggests raising connection latency when audio stuttering is detected</string>
 
     <!-- Navigation & Common -->
     <string name="nav_devices">Devices</string>
+    <string name="nav_audio">Audio</string>
     <string name="nav_glow">Glow</string>
     <string name="nav_settings">Settings</string>
     <string name="action_cancel">Cancel</string>
@@ -180,6 +183,8 @@
     <string name="settings_autoconnect_sub_magisk">Automatically reconnects to the last HomePod after boot or wake from sleep (2-minute discovery window)</string>
     <string name="settings_autoconnect_sub_embedded">Automatically reconnects to the last HomePod on boot or app launch (60-second discovery window).</string>
     <string name="settings_autoconnect_sub_embedded_q">Automatically reconnects to the last HomePod on boot or app launch (60-second discovery window). Requests capture permission after boot reconnect.</string>
+    <string name="settings_stutter_notify_title">Notify When Stutter Detected</string>
+    <string name="settings_stutter_notify_sub">Shows a Toast prompt on Android TV and a notification on other devices suggesting a higher latency</string>
     <string name="settings_group_perm">Permissions &amp; Background</string>
     <string name="settings_notif_access_title">Album Cover Reader (Notification Access)</string>
     <string name="settings_notif_access_sub">Allows reading active album cover art from Spotify, NetEase, QQ Music, and other players</string>
@@ -358,6 +363,30 @@
     <string name="notif_action_light_off">Light Off</string>
     <string name="notif_action_light_on">Light On</string>
     <string name="notif_action_stop_service">Exit Service</string>
+
+    <!-- Audio Settings Tab & Stutter Alerts -->
+    <string name="audio_latency_section_title">Connection Latency</string>
+    <string name="audio_latency_hint">Lower latency keeps video and games closely synced; higher latency buffers Wi-Fi jitter and nearby Apple device interference. Changing latency while connected briefly reconnects.</string>
+    <string name="audio_latency_low_title">Low Latency</string>
+    <string name="audio_latency_low_desc">Best for video lip-sync and games on strong Wi-Fi</string>
+    <string name="audio_latency_balanced_title">Balanced</string>
+    <string name="audio_latency_balanced_desc">Smoothly absorbs brief Wi-Fi drops while staying responsive</string>
+    <string name="audio_latency_standard_title">Standard</string>
+    <string name="audio_latency_standard_desc">High resistance to Wi-Fi congestion and AWDL interference</string>
+    <string name="audio_latency_stable_title">Stable</string>
+    <string name="audio_latency_stable_desc">Matches Apple AirPlay 2 default buffer for maximum stability</string>
+    <string name="audio_latency_custom_title">Custom</string>
+    <string name="audio_latency_custom_desc">Fine-tune buffer latency between 20 ms and 2000 ms</string>
+    <string name="audio_latency_decrease">Decrease latency by 50 ms</string>
+    <string name="audio_latency_increase">Increase latency by 50 ms</string>
+    <string name="audio_latency_custom_value">Target latency: %1$s</string>
+    <string name="audio_latency_apply">Apply</string>
+    <string name="audio_status_section_title">Audio Stream Status</string>
+    <string name="audio_receiver_latency_fmt">Receiver render latency: %1$s</string>
+    <string name="audio_stutter_tip">Tip: If playback stutters when unlocking an iPhone or on busy Wi-Fi, try Balanced (500 ms) or higher.</string>
+    <string name="stutter_alert_title">Audio Stutter Detected</string>
+    <string name="stutter_alert_body">Current latency is %1$s. Tap to open Audio settings and choose a higher latency for smoother playback.</string>
+    <string name="stutter_alert_toast">Audio stutter detected (current latency %1$s). Try selecting a higher latency in LumaPod → Audio.</string>
 
     <!-- Core Engine Keyed Errors -->
     <string name="engine_err_device_missing">Selected HomePod does not exist or was removed</string>

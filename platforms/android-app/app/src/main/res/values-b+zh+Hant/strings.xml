@@ -7,9 +7,12 @@
     <string name="notif_channel_stream">音訊轉發服務</string>
     <string name="notif_channel_capture">開機重連擷取授權提醒</string>
     <string name="notif_channel_stream_desc">維持背景 AirPlay 音訊串流與 HomePod 頂部氛圍燈控制</string>
+    <string name="notif_channel_stutter">音訊卡頓提醒</string>
+    <string name="notif_channel_stutter_desc">偵測到音訊卡頓時提示選擇更高的連線延遲</string>
 
     <!-- Navigation & Common -->
     <string name="nav_devices">裝置</string>
+    <string name="nav_audio">音訊</string>
     <string name="nav_glow">氛圍燈</string>
     <string name="nav_settings">設定</string>
     <string name="action_cancel">取消</string>
@@ -177,6 +180,8 @@
     <string name="settings_autoconnect_sub_magisk">開機及休眠喚醒後自動重連上次的 HomePod（2 分鐘等待視窗）</string>
     <string name="settings_autoconnect_sub_embedded">開機或啟動應用程式時自動重連上次的 HomePod，等待探索 60 秒。</string>
     <string name="settings_autoconnect_sub_embedded_q">開機或啟動應用程式時自動重連上次的 HomePod，等待探索 60 秒。開機重連成功後會請求擷取授權。</string>
+    <string name="settings_stutter_notify_title">偵測到卡頓時彈出通知</string>
+    <string name="settings_stutter_notify_sub">Android TV 彈出 Toast 提示，其他裝置彈出訊息通知，提醒選擇更高連線延遲</string>
     <string name="settings_group_perm">系統權限與背景</string>
     <string name="settings_notif_access_title">專輯封面讀取（通知存取權）</string>
     <string name="settings_notif_access_sub">允許讀取 Spotify、網易雲、QQ 音樂等播放器的目前專輯封面</string>
@@ -355,6 +360,30 @@
     <string name="notif_action_light_off">關燈</string>
     <string name="notif_action_light_on">開燈</string>
     <string name="notif_action_stop_service">結束服務</string>
+
+    <!-- Audio Settings Tab & Stutter Alerts -->
+    <string name="audio_latency_section_title">連線延遲</string>
+    <string name="audio_latency_hint">較低的延遲適合影片與遊戲影音同步；較高的延遲可有效緩衝 Wi-Fi 波動與區域網路干擾。連線期間切換延遲會自動短暫重新連線。</string>
+    <string name="audio_latency_low_title">低延遲</string>
+    <string name="audio_latency_low_desc">適合優質網路下的影片同步與遊戲</string>
+    <string name="audio_latency_balanced_title">均衡</string>
+    <string name="audio_latency_balanced_desc">兼顧回應速度與抗短暫掉封包能力，推薦日常使用</string>
+    <string name="audio_latency_standard_title">標準</string>
+    <string name="audio_latency_standard_desc">更強抗 Wi-Fi 壅塞與周邊蘋果裝置干擾能力</string>
+    <string name="audio_latency_stable_title">穩定</string>
+    <string name="audio_latency_stable_desc">與蘋果原生 AirPlay 2 緩衝一致，抗卡頓最強</string>
+    <string name="audio_latency_custom_title">自訂</string>
+    <string name="audio_latency_custom_desc">在 20 ms – 2000 ms 之間精細調整連線緩衝</string>
+    <string name="audio_latency_decrease">降低 50 ms 延遲</string>
+    <string name="audio_latency_increase">提高 50 ms 延遲</string>
+    <string name="audio_latency_custom_value">目標延遲：%1$s</string>
+    <string name="audio_latency_apply">套用</string>
+    <string name="audio_status_section_title">音訊串流狀態</string>
+    <string name="audio_receiver_latency_fmt">接收端渲染延遲：%1$s</string>
+    <string name="audio_stutter_tip">提示：若在解鎖 iPhone 或 Wi-Fi 繁忙時出現卡頓，建議切換至「均衡 (500 ms)」或更高延遲。</string>
+    <string name="stutter_alert_title">偵測到音訊卡頓</string>
+    <string name="stutter_alert_body">目前連線延遲為 %1$s，點按前往音訊設定選擇更高延遲以提升穩定性。</string>
+    <string name="stutter_alert_toast">偵測到音訊卡頓（目前延遲 %1$s），可在 LumaPod「音訊」頁選擇更高延遲</string>
 
     <!-- Core Engine Keyed Errors -->
     <string name="engine_err_device_missing">所選 HomePod 不存在或已被移除</string>

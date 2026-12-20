@@ -49,6 +49,7 @@ import com.lumapod.ui.theme.tvFocusRing
 fun SettingsTab(
     uiState: LumaUiState,
     onToggleAutoConnect: (Boolean) -> Unit,
+    onToggleStutterNotify: (Boolean) -> Unit,
     onToggleVolumeKeyHijack: (Boolean) -> Unit,
     onOpenNotificationAccess: () -> Unit,
     onOpenBootPopupSettings: () -> Unit,
@@ -136,6 +137,15 @@ fun SettingsTab(
                     checked = snap.autoConnectLast,
                     enabled = uiState.engineReady,
                     onCheckedChange = onToggleAutoConnect
+                )
+                HorizontalDivider(modifier = Modifier.padding(horizontal = 12.dp))
+                SettingsSwitchRow(
+                    icon = Icons.Rounded.Notifications,
+                    title = stringResource(R.string.settings_stutter_notify_title),
+                    subtitle = stringResource(R.string.settings_stutter_notify_sub),
+                    checked = snap.stutterNotify,
+                    enabled = uiState.engineReady,
+                    onCheckedChange = onToggleStutterNotify
                 )
             }
         }

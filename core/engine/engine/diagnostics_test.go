@@ -290,3 +290,21 @@ func TestDiagnosticsUnknownWhenMemberDidNotReportWiFi(t *testing.T) {
 		t.Fatal("a member without Wi-Fi data still read as a valid group value")
 	}
 }
+
+func TestDiagnosticsRetransmitsWindowAndAging(t *testing.T) {
+	h := newHarness(t)
+	h.addDevice()
+	h.connect()
+	h.launch()
+	h.fake.stats = []sender.Stats{{Retransmits: 12, LateRetransmits: 3}}
+	h.e.publish()
+	if d := h.e.Snapshot().Diagnostics; d.RecentRetransmits != 12 || d.RecentLateRetransmits != 3 || d.LateRetransmits != 3 {
+		t.Fatalf("recent retransmits = %d/%d (total late %d), want 12/3/3",
+			d.RecentRetransmits, d.RecentLateRetransmits, d.LateRetransmits)
+	}
+	h.advance(stabilityWindow)
+	h.e.publish()
+	if d := h.e.Snapshot().Diagnostics; d.RecentRetransmits != 0 || d.RecentLateRetransmits != 0 {
+		t.Fatalf("expired retransmits still read: %d/%d", d.RecentRetransmits, d.RecentLateRetransmits)
+	}
+}

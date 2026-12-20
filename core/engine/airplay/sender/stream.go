@@ -279,6 +279,7 @@ func (s *Sender) sendAudioPacket() {
 	slot := int(s.seq) & (backlogSize - 1)
 	s.backlog[slot] = append(s.backlog[slot][:0], pkt...)
 	s.backlogSeq[slot] = int32(s.seq)
+	s.backlogRetransmits[slot] = 0
 
 	s.firstAudio = false
 	s.seq++
@@ -397,14 +398,35 @@ func (s *Sender) onControlDatagram(dg []byte, from raopio.Endpoint) {
 		lostCount = maxRetransmitBurst
 	}
 	now := s.now()
+	budgetMS := s.latencyMS - s.receiverLatencyMS
+	if budgetMS < 40 {
+		budgetMS = 40
+	}
+	lateThresholdMS := budgetMS - 60
+	if lateThresholdMS < 40 {
+		lateThresholdMS = 40
+	}
 	for i := 0; i < lostCount; i++ {
 		seq := lostSeq + uint16(i)
+		behind := uint16(s.seq - seq)
 		slot := int(seq) & (backlogSize - 1)
 		if s.backlogSeq[slot] != int32(seq) || len(s.backlog[slot]) == 0 {
+			if s.sentBlocks > 0 && behind > 0 && behind < 32768 {
+				s.lateRetransmits++
+			}
 			continue
 		}
 		if !s.allowRetransmit(now) {
+			s.lateRetransmits++
 			return
+		}
+		ageMS := int(behind) * framesPerPacket * 1000 / raopRate
+		nearDeadline := behind > 0 && behind <= backlogSize && ageMS >= lateThresholdMS
+		if s.backlogRetransmits[slot] > 0 || nearDeadline {
+			s.lateRetransmits++
+		}
+		if s.backlogRetransmits[slot] < 255 {
+			s.backlogRetransmits[slot]++
 		}
 		resp := make([]byte, 4, 4+len(s.backlog[slot]))
 		resp[0], resp[1] = 0x80, 0xD6

@@ -598,6 +598,22 @@ object LumaServiceHost {
         serviceRef?.get()?.engine?.setAutoConnectLast(enabled)
     }
 
+    fun setStutterNotify(enabled: Boolean) {
+        magiskBridge?.let {
+            it.setStutterNotify(enabled)
+            return
+        }
+        serviceRef?.get()?.engine?.setStutterNotify(enabled)
+    }
+
+    fun setLatency(mode: String, latencyMs: Int = 0) {
+        magiskBridge?.let {
+            it.setLatency(mode, latencyMs)
+            return
+        }
+        serviceRef?.get()?.engine?.setLatency(mode, latencyMs)
+    }
+
     fun readLogs() {
         magiskBridge?.let {
             it.readLogs(140)
@@ -667,6 +683,7 @@ class LumaForegroundService : Service(), GoEngineBridge.Listener {
     private var bootReceiverEnabled: Boolean? = null
     private var volumeReceiverRegistered = false
     @Volatile private var lastNotifKey: String = ""
+    @Volatile private var lastStutterAlertSeq: Long = 0L
 
     private val volumeReceiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context?, intent: Intent?) {
@@ -986,6 +1003,10 @@ class LumaForegroundService : Service(), GoEngineBridge.Listener {
         }
         syncLocalSpeakerMute()
         syncScreenSampling(snapshot)
+        if (snapshot.stutterAlertSeq > 0L && snapshot.stutterAlertSeq > lastStutterAlertSeq) {
+            lastStutterAlertSeq = snapshot.stutterAlertSeq
+            StutterNotifier.notify(this, snapshot.latencyMs)
+        }
         updateNotification()
     }
 

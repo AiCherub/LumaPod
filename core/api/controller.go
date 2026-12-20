@@ -25,7 +25,11 @@ import (
 	"lumapod/core/engine/settings"
 )
 
-const autoConnectWindow = 30 * time.Second
+const (
+	autoConnectWindow    = 30 * time.Second
+	stutterAlertCooldown = 3 * time.Minute
+	stutterMinUptime     = 3 * time.Second
+)
 
 // Options configures a cross-platform LumaController instance.
 type Options struct {
@@ -67,10 +71,13 @@ type Controller struct {
 	locale          string
 	started         bool
 	stopped         bool
-	autoDeadline    time.Time
-	autoAttempted   bool
-	autoTimer       *time.Timer
-	wantConnected   bool
+	autoDeadline       time.Time
+	autoAttempted      bool
+	autoTimer          *time.Timer
+	wantConnected      bool
+	stutterAlertSeq    uint64
+	lastStutterAlertAt time.Time
+	nowFn              func() time.Time
 }
 
 // NewController creates a new Controller using opts.
@@ -98,6 +105,7 @@ func NewController(opts Options) (*Controller, error) {
 		logPath:  filepath.Join(opts.DataDir, "connection.log"),
 		cfg:      cfg,
 		locale:   NormalizeLocale(opts.Locale, LocaleZhHans),
+		nowFn:    time.Now,
 	}
 
 	if cfg.CustomImageFile != "" {
@@ -125,14 +133,45 @@ func (c *Controller) Start() error {
 			s.Name = c.opts.SenderName
 			s.MuteLocalOnConnect = !c.opts.ExclusivePlayback
 			s.Reconnect = true
+			if c.cfg.LatencyMode != "" || c.cfg.LatencyMS > 0 {
+				mode, ms, custom := normalizeLatencyConfig(c.cfg.LatencyMode, c.cfg.LatencyMS, c.cfg.LatencyCustomMS)
+				s.LatencyMode = settings.LatencyMode(mode)
+				s.LatencyMS = ms
+				s.LatencyCustomMS = custom
+			}
 		}); err != nil {
 			c.mu.Unlock()
 			return err
 		}
-	} else if c.opts.ExclusivePlayback && sets.Load().MuteLocalOnConnect {
-		_ = sets.Update(func(s *settings.Settings) {
-			s.MuteLocalOnConnect = false
-		})
+	} else {
+		stored := sets.Load()
+		needSave := false
+		if c.opts.ExclusivePlayback && stored.MuteLocalOnConnect {
+			needSave = true
+		}
+		if c.cfg.LatencyMode != "" || c.cfg.LatencyMS > 0 {
+			mode, ms, custom := normalizeLatencyConfig(c.cfg.LatencyMode, c.cfg.LatencyMS, c.cfg.LatencyCustomMS)
+			if string(stored.LatencyMode) != mode || stored.LatencyMS != ms || stored.LatencyCustomMS != custom {
+				needSave = true
+			}
+		} else {
+			c.cfg.LatencyMode = string(stored.LatencyMode)
+			c.cfg.LatencyMS = stored.LatencyMS
+			c.cfg.LatencyCustomMS = stored.LatencyCustomMS
+		}
+		if needSave {
+			_ = sets.Update(func(s *settings.Settings) {
+				if c.opts.ExclusivePlayback {
+					s.MuteLocalOnConnect = false
+				}
+				if c.cfg.LatencyMode != "" || c.cfg.LatencyMS > 0 {
+					mode, ms, custom := normalizeLatencyConfig(c.cfg.LatencyMode, c.cfg.LatencyMS, c.cfg.LatencyCustomMS)
+					s.LatencyMode = settings.LatencyMode(mode)
+					s.LatencyMS = ms
+					s.LatencyCustomMS = custom
+				}
+			})
+		}
 	}
 
 	c.setsStore = sets
@@ -334,6 +373,7 @@ func (c *Controller) Disconnect() {
 	c.cancelAutoConnectLocked()
 	c.wantConnected = false
 	c.lastError = ""
+	c.lastStutterAlertAt = time.Time{}
 	external := c.opts.ExternalAudio != nil
 	c.mu.Unlock()
 
@@ -755,6 +795,24 @@ func (c *Controller) SetAutoConnectLast(enabled bool) error {
 	return err
 }
 
+// SetStutterNotify toggles popping notifications/toasts when audio stuttering is detected.
+func (c *Controller) SetStutterNotify(enabled bool) error {
+	c.mu.Lock()
+	c.cfg.StutterNotify = enabled
+	if enabled {
+		c.lastStutterAlertAt = time.Time{}
+	}
+	err := c.cfgStore.Save(c.cfg)
+	snap := c.buildSnapshotLocked()
+	cb := c.opts.OnChange
+	c.mu.Unlock()
+
+	if cb != nil {
+		cb(snap)
+	}
+	return err
+}
+
 // SetMuteLocalOnConnect toggles muting the local speakers while streaming to HomePod.
 func (c *Controller) SetMuteLocalOnConnect(enabled bool) error {
 	c.mu.Lock()
@@ -796,6 +854,87 @@ func (c *Controller) SetCaptureEndpoint(id, name string) {
 	c.mu.Unlock()
 	if eng != nil {
 		eng.SetCaptureEndpoint(id, name)
+	}
+}
+
+// SetLatency updates the connection latency preset/value and applies it to any
+// active session immediately. mode may be "low", "balanced", "standard",
+// "stable", "custom", or "" (inferred from latencyMS).
+func (c *Controller) SetLatency(mode string, latencyMS int) error {
+	c.mu.Lock()
+	loc := c.locale
+	curCustom := c.cfg.LatencyCustomMS
+	if curCustom < LatencyMinMS || curCustom > LatencyMaxMS {
+		curCustom = DefaultLatencyCustomMS
+	}
+	resolvedMode, resolvedMS, resolvedCustom, ok := resolveLatencyInput(mode, latencyMS, curCustom)
+	if !ok {
+		c.mu.Unlock()
+		return errors.New(catalogFor(loc).invalidLatency)
+	}
+	c.cfg.LatencyMode = resolvedMode
+	c.cfg.LatencyMS = resolvedMS
+	c.cfg.LatencyCustomMS = resolvedCustom
+	c.lastStutterAlertAt = time.Time{}
+	err := c.cfgStore.Save(c.cfg)
+	eng := c.eng
+	snap := c.buildSnapshotLocked()
+	cb := c.opts.OnChange
+	c.mu.Unlock()
+
+	if eng != nil {
+		eng.SetLatencySettings(settings.LatencyMode(resolvedMode), resolvedCustom, true)
+		eng.ApplyLatency(resolvedMS)
+	}
+	if cb != nil {
+		cb(snap)
+	}
+	return err
+}
+
+func normalizeLatencyConfig(mode string, ms, custom int) (string, int, int) {
+	if custom < LatencyMinMS || custom > LatencyMaxMS {
+		custom = DefaultLatencyCustomMS
+	}
+	if m, v, c, ok := resolveLatencyInput(mode, ms, custom); ok {
+		return m, v, c
+	}
+	return LatencyLow, LatencyLowMS, custom
+}
+
+func resolveLatencyInput(mode string, latencyMS, fallbackCustom int) (string, int, int, bool) {
+	if fallbackCustom < LatencyMinMS || fallbackCustom > LatencyMaxMS {
+		fallbackCustom = DefaultLatencyCustomMS
+	}
+	switch strings.ToLower(strings.TrimSpace(mode)) {
+	case LatencyLow:
+		return LatencyLow, LatencyLowMS, fallbackCustom, true
+	case LatencyBalanced:
+		return LatencyBalanced, LatencyBalancedMS, fallbackCustom, true
+	case LatencyStandard:
+		return LatencyStandard, LatencyStandardMS, fallbackCustom, true
+	case LatencyStable:
+		return LatencyStable, LatencyStableMS, fallbackCustom, true
+	case LatencyCustom:
+		if latencyMS == 0 {
+			latencyMS = fallbackCustom
+		}
+		if latencyMS < LatencyMinMS || latencyMS > LatencyMaxMS {
+			return "", 0, 0, false
+		}
+		return LatencyCustom, latencyMS, latencyMS, true
+	case "":
+		if latencyMS < LatencyMinMS || latencyMS > LatencyMaxMS {
+			return "", 0, 0, false
+		}
+		inferred := string(settings.LatencyModeForMS(latencyMS))
+		custom := fallbackCustom
+		if inferred == LatencyCustom {
+			custom = latencyMS
+		}
+		return inferred, latencyMS, custom, true
+	default:
+		return "", 0, 0, false
 	}
 }
 
@@ -860,11 +999,15 @@ func (c *Controller) ExecuteJSON(raw string) error {
 		return nil
 	case "autoConnectLast":
 		return c.SetAutoConnectLast(cmd.Enabled)
+	case "stutterNotify":
+		return c.SetStutterNotify(cmd.Enabled)
 	case "muteLocal":
 		return c.SetMuteLocalOnConnect(cmd.Enabled)
 	case "captureEndpoint":
 		c.SetCaptureEndpoint(cmd.ID, cmd.Name)
 		return nil
+	case "setLatency":
+		return c.SetLatency(cmd.LatencyMode, cmd.LatencyMS)
 	case "resume":
 		c.Resumed()
 		return nil
@@ -911,6 +1054,7 @@ func (c *Controller) onEngineSnapshot(s engine.Snapshot) {
 		}
 	}
 
+	c.evaluateStutterLocked(s)
 	c.tryAutoConnectLocked(s)
 	snap := c.buildSnapshotLocked()
 	cb := c.opts.OnChange
@@ -919,6 +1063,50 @@ func (c *Controller) onEngineSnapshot(s engine.Snapshot) {
 	if cb != nil {
 		cb(snap)
 	}
+}
+
+func (c *Controller) evaluateStutterLocked(s engine.Snapshot) {
+	if !c.cfg.StutterNotify {
+		return
+	}
+	connected := s.State.String() == "streaming" && !s.Reconnecting && !s.TakenOver
+	if !connected {
+		return
+	}
+	if s.Diagnostics.SessionUptime < stutterMinUptime {
+		return
+	}
+	_, latencyMS, _ := c.currentLatencyLocked()
+	if latencyMS >= LatencyStableMS {
+		return
+	}
+	d := s.Diagnostics
+	stuttering := d.RecentLateRetransmits >= 2 ||
+		d.RecentRetransmits >= 16 ||
+		d.RecentUnderruns >= 3 ||
+		d.RecentDropped >= 4096
+	if !stuttering {
+		return
+	}
+	now := time.Now()
+	if c.nowFn != nil {
+		now = c.nowFn()
+	}
+	if !c.lastStutterAlertAt.IsZero() && now.Sub(c.lastStutterAlertAt) < stutterAlertCooldown {
+		return
+	}
+	c.stutterAlertSeq++
+	c.lastStutterAlertAt = now
+}
+
+func (c *Controller) currentLatencyLocked() (string, int, int) {
+	if c.cfg.LatencyMode != "" || c.cfg.LatencyMS > 0 {
+		return normalizeLatencyConfig(c.cfg.LatencyMode, c.cfg.LatencyMS, c.cfg.LatencyCustomMS)
+	}
+	if c.lastSnap.LatencyMS > 0 {
+		return normalizeLatencyConfig(string(c.lastSnap.LatencyMode), c.lastSnap.LatencyMS, c.lastSnap.LatencyCustomMS)
+	}
+	return LatencyLow, LatencyLowMS, DefaultLatencyCustomMS
 }
 
 func (c *Controller) tryAutoConnectLocked(s engine.Snapshot) {
@@ -1165,6 +1353,7 @@ func (c *Controller) buildSnapshotLocked() Snapshot {
 		colors := c.screenColors
 		preview = &colors
 	}
+	latencyMode, latencyMS, latencyCustomMS := c.currentLatencyLocked()
 	return Snapshot{
 		Phase:              phase,
 		Connected:          connected,
@@ -1184,6 +1373,12 @@ func (c *Controller) buildSnapshotLocked() Snapshot {
 		CaptureName:        s.CaptureName,
 		CaptureEndpointID:  s.CaptureEndpoint,
 		CaptureError:       s.CaptureError,
+		LatencyMode:        latencyMode,
+		LatencyMS:          latencyMS,
+		LatencyCustomMS:    latencyCustomMS,
+		ReceiverLatencyMS:  s.ReceiverLatencyMS,
+		StutterNotify:      c.cfg.StutterNotify,
+		StutterAlertSeq:    c.stutterAlertSeq,
 		Devices:            devs,
 		LightMode:          c.cfg.LightMode,
 		ScreenBeforeOff:    c.cfg.LightMode == LightModeOff && c.cfg.ScreenBeforeOff,

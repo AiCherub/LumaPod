@@ -20,7 +20,7 @@ import (
 
 // AppVersion and BuildTime are injected at build time via -ldflags -X.
 var (
-	AppVersion = "1.0.0"
+	AppVersion = "1.1.0"
 	BuildTime  = ""
 )
 
@@ -255,7 +255,7 @@ func (l *aboutLayout) hitTest(p image.Point) aboutHover {
 func aboutVersionBadge() string {
 	v := strings.TrimSpace(AppVersion)
 	if v == "" {
-		v = "1.0.0"
+		v = "1.1.0"
 	}
 	if strings.HasPrefix(v, "v") || strings.HasPrefix(v, "V") {
 		v = "v" + v[1:]

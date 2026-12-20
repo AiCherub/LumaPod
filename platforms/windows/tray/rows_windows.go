@@ -217,6 +217,8 @@ func (a *App) audioRows(s api.Snapshot) menuRows {
 	var rows menuRows
 	rows.add(menuRow{kind: rowAction, icon: "\uE74F", text: cat.MenuMuteLocalOnConnect, checked: s.MuteLocalOnConnect,
 		action: func() { _ = a.ctrl.SetMuteLocalOnConnect(!s.MuteLocalOnConnect) }})
+	rows.add(menuRow{kind: rowAction, icon: "\uEA8F", text: cat.MenuStutterNotify, checked: s.StutterNotify,
+		action: func() { _ = a.ctrl.SetStutterNotify(!s.StutterNotify) }})
 	if a.ctrl != nil {
 		if eps, err := a.ctrl.CaptureEndpoints(); err == nil && len(eps) > 0 {
 			rows.submenu("\uE7F5", cat.MenuCaptureDevice, 308, func() menuRows {
@@ -231,6 +233,8 @@ func (a *App) audioRows(s api.Snapshot) menuRows {
 			})
 		}
 	}
+	latencyText := cat.MenuLatency + " · " + formatLatencyMS(s.LatencyMS)
+	rows.submenu("\uE916", latencyText, 232, func() menuRows { return a.latencyRows(s) })
 	rows.separator()
 	rows.submenu("\uE774", cat.MenuLanguage, 180, func() menuRows { return a.languageRows() })
 	rows.separator()
@@ -243,6 +247,55 @@ func (a *App) audioRows(s api.Snapshot) menuRows {
 	})
 	rows.item("\uE8B7", cat.MenuOpenConfigDir, func() { _ = exec.Command("explorer.exe", a.ctrl.DataDir()).Start() })
 	return rows
+}
+
+func (a *App) latencyRows(s api.Snapshot) menuRows {
+	cat := i18n.T()
+	mode := s.LatencyMode
+	if mode == "" {
+		mode = api.LatencyLow
+	}
+	customMS := s.LatencyCustomMS
+	if customMS < api.LatencyMinMS || customMS > api.LatencyMaxMS {
+		customMS = api.DefaultLatencyCustomMS
+	}
+	setPreset := func(m string) func() {
+		return func() {
+			if a.ctrl == nil {
+				return
+			}
+			if err := a.ctrl.SetLatency(m, 0); err != nil {
+				go dialogs.ShowError(0, i18n.T().ErrSetLatencyTitle, err.Error())
+			}
+		}
+	}
+	var rows menuRows
+	rows.add(menuRow{kind: rowAction, text: cat.LatencyLow, checked: mode == api.LatencyLow, action: setPreset(api.LatencyLow)})
+	rows.add(menuRow{kind: rowAction, text: cat.LatencyBalanced, checked: mode == api.LatencyBalanced, action: setPreset(api.LatencyBalanced)})
+	rows.add(menuRow{kind: rowAction, text: cat.LatencyStandard, checked: mode == api.LatencyStandard, action: setPreset(api.LatencyStandard)})
+	rows.add(menuRow{kind: rowAction, text: cat.LatencyStable, checked: mode == api.LatencyStable, action: setPreset(api.LatencyStable)})
+	rows.separator()
+	rows.add(menuRow{
+		kind:    rowAction,
+		text:    fmt.Sprintf(cat.LatencyCustomFmt, formatLatencyMS(customMS)),
+		checked: mode == api.LatencyCustom,
+		action:  func() { go a.openCustomLatencyDialog(customMS) },
+	})
+	return rows
+}
+
+func formatLatencyMS(ms int) string {
+	if ms <= 0 {
+		ms = api.LatencyLowMS
+	}
+	switch {
+	case ms >= 1000 && ms%1000 == 0:
+		return fmt.Sprintf("%d s", ms/1000)
+	case ms > 1000:
+		return fmt.Sprintf("%.1f s", float64(ms)/1000.0)
+	default:
+		return fmt.Sprintf("%d ms", ms)
+	}
 }
 
 func (a *App) languageRows() menuRows {

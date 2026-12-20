@@ -3,12 +3,10 @@ package com.lumapod.ui
 
 import android.Manifest
 import android.annotation.SuppressLint
-import android.app.UiModeManager
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
-import android.content.res.Configuration
 import android.media.AudioManager
 import android.net.Uri
 import android.os.Build
@@ -41,13 +39,22 @@ import com.lumapod.media.LumaNotificationListener
 import com.lumapod.model.BackendMode
 import com.lumapod.model.LumaUiState
 import com.lumapod.service.LumaServiceHost
+import com.lumapod.service.StutterNotifier
 import com.lumapod.ui.components.ConnectionPermissionDialog
 import com.lumapod.ui.screens.LumaAppShell
+import com.lumapod.ui.screens.LumaDestination
 import com.lumapod.ui.theme.LumaPodTheme
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 
 class MainActivity : ComponentActivity() {
+
+    companion object {
+        const val EXTRA_INITIAL_TAB = "com.lumapod.extra.INITIAL_TAB"
+        const val TAB_AUDIO = "audio"
+    }
+
+    private var requestedDestination by mutableStateOf<LumaDestination?>(null)
 
     private val notificationPermLauncher = registerForActivityResult(
         ActivityResultContracts.RequestPermission()
@@ -71,6 +78,7 @@ class MainActivity : ComponentActivity() {
         volumeControlStream = AudioManager.STREAM_MUSIC
 
         LumaServiceHost.ensureStarted(this)
+        applyNavigationIntent(intent)
 
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
             override fun handleOnBackPressed() {
@@ -86,12 +94,14 @@ class MainActivity : ComponentActivity() {
             }
         })
 
-        val isTv = detectTvDevice()
+        val isTv = StutterNotifier.isTvDevice(this)
 
         setContent {
             val uiState by LumaServiceHost.uiState.collectAsStateWithLifecycle()
             LaunchedEffect(uiState.backendMode) {
-                if (uiState.backendMode == BackendMode.EMBEDDED) {
+                if (uiState.backendMode == BackendMode.EMBEDDED ||
+                    (uiState.backendMode == BackendMode.MAGISK && !isTv)
+                ) {
                     requestNotificationPermissionIfNeeded()
                 }
             }
@@ -104,6 +114,8 @@ class MainActivity : ComponentActivity() {
                 LumaAppShell(
                     uiState = uiState,
                     messages = LumaServiceHost.messages,
+                    requestedDestination = requestedDestination,
+                    onRequestedDestinationHandled = { requestedDestination = null },
                     onConnect = { device ->
                         when (uiState.backendMode) {
                             BackendMode.EMBEDDED -> connectingTo = device.id
@@ -124,6 +136,7 @@ class MainActivity : ComponentActivity() {
                     },
                     onRemoveManualDevice = { LumaServiceHost.removeManualDevice(it) },
                     onVolumeChange = { LumaServiceHost.setVolume(it) },
+                    onSetLatency = { mode, ms -> LumaServiceHost.setLatency(mode, ms) },
                     onSubmitPin = { LumaServiceHost.submitPin(it) },
                     onSubmitPassword = { devId, targetId, pwd ->
                         LumaServiceHost.submitPassword(devId, targetId, pwd)
@@ -140,6 +153,7 @@ class MainActivity : ComponentActivity() {
                         }
                     },
                     onToggleAutoConnect = { LumaServiceHost.setAutoConnectLast(it) },
+                    onToggleStutterNotify = { LumaServiceHost.setStutterNotify(it) },
                     onToggleVolumeKeyHijack = { LumaServiceHost.setVolumeKeyHijack(this, it) },
                     onArmVolumeKeyHijack = { LumaServiceHost.armVolumeKeyHijackOnGrant(it) },
                     onOpenAccessibilitySettings = { openAccessibilitySettings { startActivity(it) } },
@@ -167,6 +181,19 @@ class MainActivity : ComponentActivity() {
                     }
                 }
             }
+        }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        applyNavigationIntent(intent)
+    }
+
+    private fun applyNavigationIntent(intent: Intent?) {
+        if (intent?.getStringExtra(EXTRA_INITIAL_TAB) == TAB_AUDIO) {
+            requestedDestination = LumaDestination.AUDIO
+            intent.removeExtra(EXTRA_INITIAL_TAB)
         }
     }
 
@@ -386,13 +413,5 @@ class MainActivity : ComponentActivity() {
                 LumaServiceHost.emitMessage(getString(R.string.msg_open_battery_failed))
             }
         }
-    }
-
-    private fun detectTvDevice(): Boolean {
-        val uiModeManager = getSystemService(Context.UI_MODE_SERVICE) as? UiModeManager
-        val isTelevision = uiModeManager?.currentModeType == Configuration.UI_MODE_TYPE_TELEVISION
-        val hasLeanback = packageManager.hasSystemFeature(PackageManager.FEATURE_LEANBACK)
-        val noTouch = !packageManager.hasSystemFeature(PackageManager.FEATURE_TOUCHSCREEN)
-        return isTelevision || hasLeanback || noTouch
     }
 }

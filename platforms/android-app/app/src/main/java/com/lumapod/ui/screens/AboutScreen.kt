@@ -66,7 +66,7 @@ private const val PROJECT_URL = "https://github.com/AiCherub/LumaPod"
 private const val AUTHOR_NAME = "Cherub"
 
 private fun formatVersionBadge(versionName: String): String {
-    val trimmed = versionName.trim().ifEmpty { "1.0.0" }
+    val trimmed = versionName.trim().ifEmpty { "1.1.0" }
     val withPrefix = when {
         trimmed.startsWith("v") -> trimmed
         trimmed.startsWith("V") -> "v${trimmed.substring(1)}"

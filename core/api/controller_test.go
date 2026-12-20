@@ -9,7 +9,9 @@ import (
 	"testing"
 	"time"
 
+	"lumapod/core/engine/airplay/sender"
 	"lumapod/core/engine/discovery"
+	"lumapod/core/engine/engine"
 )
 
 func TestPresetsAndHex(t *testing.T) {
@@ -202,5 +204,107 @@ func TestControllerManualAndDiscoveredSameIPDeduplicateAndAutoName(t *testing.T)
 	}
 	if len(matched) != 1 || matched[0].Name != "自定义音箱" {
 		t.Fatalf("expected 1 device named 自定义音箱, got %+v", matched)
+	}
+}
+
+func TestControllerLatencyPersistenceAndStutterAlerts(t *testing.T) {
+	dir := t.TempDir()
+	ctrl, err := NewController(Options{DataDir: dir, SenderName: "Test LumaPod"})
+	if err != nil {
+		t.Fatalf("NewController: %v", err)
+	}
+	now := time.Date(2026, 12, 20, 12, 0, 0, 0, time.UTC)
+	ctrl.nowFn = func() time.Time { return now }
+
+	if snap := ctrl.Snapshot(); snap.LatencyMode != LatencyLow || snap.LatencyMS != LatencyLowMS {
+		t.Fatalf("default latency = %q/%d, want low/200", snap.LatencyMode, snap.LatencyMS)
+	}
+
+	if err := ctrl.SetLatency(LatencyBalanced, 0); err != nil {
+		t.Fatalf("SetLatency balanced: %v", err)
+	}
+	if snap := ctrl.Snapshot(); snap.LatencyMode != LatencyBalanced || snap.LatencyMS != LatencyBalancedMS {
+		t.Fatalf("balanced latency = %q/%d, want balanced/500", snap.LatencyMode, snap.LatencyMS)
+	}
+
+	if err := ctrl.ExecuteJSON(`{"action":"setLatency","latencyMode":"custom","latencyMs":850}`); err != nil {
+		t.Fatalf("ExecuteJSON setLatency custom: %v", err)
+	}
+	if snap := ctrl.Snapshot(); snap.LatencyMode != LatencyCustom || snap.LatencyMS != 850 || snap.LatencyCustomMS != 850 {
+		t.Fatalf("custom latency = %+v", snap)
+	}
+	if err := ctrl.SetLatency(LatencyCustom, 5); err == nil {
+		t.Fatal("expected error for latency below 20 ms")
+	}
+	if err := ctrl.SetLatency("bogus", 0); err == nil {
+		t.Fatal("expected error for unknown latency mode")
+	}
+
+	// Verify persistence across restarts.
+	reloaded, err := NewController(Options{DataDir: dir})
+	if err != nil {
+		t.Fatalf("reload NewController: %v", err)
+	}
+	if snap := reloaded.Snapshot(); snap.LatencyMode != LatencyCustom || snap.LatencyMS != 850 || snap.LatencyCustomMS != 850 {
+		t.Fatalf("persisted latency = %+v", snap)
+	}
+
+	// Stutter alert triggers when streaming with late retransmits and latency < 2000 ms.
+	if !ctrl.Snapshot().StutterNotify {
+		t.Fatal("StutterNotify should default to true")
+	}
+	streamingSnap := engine.Snapshot{
+		State: sender.StateStreaming,
+		Diagnostics: engine.Diagnostics{
+			SessionUptime:         10 * time.Second,
+			RecentLateRetransmits: 2,
+		},
+	}
+	ctrl.onEngineSnapshot(streamingSnap)
+	if got := ctrl.Snapshot().StutterAlertSeq; got != 1 {
+		t.Fatalf("StutterAlertSeq = %d, want 1", got)
+	}
+
+	// Disabling StutterNotify suppresses alerts and persists.
+	if err := ctrl.ExecuteJSON(`{"action":"stutterNotify","enabled":false}`); err != nil {
+		t.Fatalf("ExecuteJSON stutterNotify false: %v", err)
+	}
+	now = now.Add(stutterAlertCooldown)
+	ctrl.onEngineSnapshot(streamingSnap)
+	if got := ctrl.Snapshot(); got.StutterNotify || got.StutterAlertSeq != 1 {
+		t.Fatalf("disabled StutterNotify still alerted: %+v", got)
+	}
+	if err := ctrl.SetStutterNotify(true); err != nil {
+		t.Fatalf("SetStutterNotify true: %v", err)
+	}
+
+	// After re-enabling, alert triggers again immediately.
+	ctrl.onEngineSnapshot(streamingSnap)
+	if got := ctrl.Snapshot().StutterAlertSeq; got != 2 {
+		t.Fatalf("re-enabled StutterAlertSeq = %d, want 2", got)
+	}
+
+	// Cooldown suppresses immediate repeat.
+	now = now.Add(time.Minute)
+	ctrl.onEngineSnapshot(streamingSnap)
+	if got := ctrl.Snapshot().StutterAlertSeq; got != 2 {
+		t.Fatalf("cooldown failed, StutterAlertSeq = %d, want 2", got)
+	}
+
+	// After cooldown elapses, alert triggers again.
+	now = now.Add(stutterAlertCooldown)
+	ctrl.onEngineSnapshot(streamingSnap)
+	if got := ctrl.Snapshot().StutterAlertSeq; got != 3 {
+		t.Fatalf("post-cooldown StutterAlertSeq = %d, want 3", got)
+	}
+
+	// At max latency (stable / 2000 ms), stutter alert is suppressed because no higher latency exists.
+	if err := ctrl.SetLatency(LatencyStable, 0); err != nil {
+		t.Fatalf("SetLatency stable: %v", err)
+	}
+	now = now.Add(stutterAlertCooldown)
+	ctrl.onEngineSnapshot(streamingSnap)
+	if got := ctrl.Snapshot().StutterAlertSeq; got != 3 {
+		t.Fatalf("max latency should suppress alert, StutterAlertSeq = %d, want 3", got)
 	}
 }

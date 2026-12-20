@@ -7,9 +7,12 @@
     <string name="notif_channel_stream">오디오 전달 서비스</string>
     <string name="notif_channel_capture">부팅 재연결 캡처 권한 알림</string>
     <string name="notif_channel_stream_desc">백그라운드 AirPlay 오디오 스트리밍과 HomePod 상단 무드등 제어를 유지합니다</string>
+    <string name="notif_channel_stutter">오디오 끊김 알림</string>
+    <string name="notif_channel_stutter_desc">오디오 끊김이 감지되면 더 높은 연결 지연 시간을 선택하도록 안내합니다</string>
 
     <!-- Navigation & Common -->
     <string name="nav_devices">기기</string>
+    <string name="nav_audio">오디오</string>
     <string name="nav_glow">무드등</string>
     <string name="nav_settings">설정</string>
     <string name="action_cancel">취소</string>
@@ -177,6 +180,8 @@
     <string name="settings_autoconnect_sub_magisk">부팅 및 절전 해제 후 마지막 HomePod에 자동으로 다시 연결합니다 (2분 대기)</string>
     <string name="settings_autoconnect_sub_embedded">부팅 또는 앱 실행 시 마지막 HomePod에 자동으로 다시 연결합니다 (60초 검색 대기).</string>
     <string name="settings_autoconnect_sub_embedded_q">부팅 또는 앱 실행 시 마지막 HomePod에 자동으로 다시 연결합니다 (60초 검색 대기). 부팅 재연결 후 캡처 권한을 요청합니다.</string>
+    <string name="settings_stutter_notify_title">끊김 감지 시 알림 표시</string>
+    <string name="settings_stutter_notify_sub">Android TV에서는 Toast로, 그 외 기기에서는 알림으로 더 높은 연결 지연 선택을 안내합니다</string>
     <string name="settings_group_perm">시스템 권한 및 백그라운드</string>
     <string name="settings_notif_access_title">앨범 커버 읽기 (알림 접근 권한)</string>
     <string name="settings_notif_access_sub">Spotify 등 음악 플레이어의 현재 앨범 커버를 읽을 수 있도록 허용</string>
@@ -355,6 +360,30 @@
     <string name="notif_action_light_off">조명 끄기</string>
     <string name="notif_action_light_on">조명 켜기</string>
     <string name="notif_action_stop_service">서비스 종료</string>
+
+    <!-- Audio Settings Tab & Stutter Alerts -->
+    <string name="audio_latency_section_title">연결 지연</string>
+    <string name="audio_latency_hint">낮은 지연 시간은 영상·게임 동기화에 유리하며, 높은 지연 시간은 Wi-Fi 변동과 주변 간섭을 효과적으로 완충합니다. 연결 중 변경하면 잠시 재연결됩니다.</string>
+    <string name="audio_latency_low_title">저지연</string>
+    <string name="audio_latency_low_desc">안정적인 Wi-Fi 환경의 영상 동기화 및 게임에 적합</string>
+    <string name="audio_latency_balanced_title">균형</string>
+    <string name="audio_latency_balanced_desc">반응성을 유지하면서 짧은 패킷 손실을 부드럽게 흡수</string>
+    <string name="audio_latency_standard_title">표준</string>
+    <string name="audio_latency_standard_desc">혼잡한 Wi-Fi 및 주변 Apple 기기 간섭에 강한 버퍼</string>
+    <string name="audio_latency_stable_title">안정</string>
+    <string name="audio_latency_stable_desc">Apple 기본 AirPlay 2 버퍼와 동일하여 안정성 최대</string>
+    <string name="audio_latency_custom_title">사용자 지정</string>
+    <string name="audio_latency_custom_desc">20 ms – 2000 ms 범위에서 버퍼 지연 시간 미세 조정</string>
+    <string name="audio_latency_decrease">지연 시간 50 ms 감소</string>
+    <string name="audio_latency_increase">지연 시간 50 ms 증가</string>
+    <string name="audio_latency_custom_value">목표 지연 시간: %1$s</string>
+    <string name="audio_latency_apply">적용</string>
+    <string name="audio_status_section_title">오디오 스트림 상태</string>
+    <string name="audio_receiver_latency_fmt">수신 기기 렌더링 지연: %1$s</string>
+    <string name="audio_stutter_tip">팁: iPhone 잠금 해제 시나 혼잡한 Wi-Fi에서 끊김이 발생하면 「균형 (500 ms)」 이상으로 설정해 보세요.</string>
+    <string name="stutter_alert_title">오디오 끊김 감지됨</string>
+    <string name="stutter_alert_body">현재 연결 지연은 %1$s입니다. 탭하여 오디오 설정에서 더 높은 지연 시간을 선택하세요.</string>
+    <string name="stutter_alert_toast">오디오 끊김 감지됨(현재 %1$s). LumaPod 「오디오」에서 더 높은 지연 시간을 선택해 보세요</string>
 
     <!-- Core Engine Keyed Errors -->
     <string name="engine_err_device_missing">선택한 HomePod가 없거나 제거되었습니다</string>

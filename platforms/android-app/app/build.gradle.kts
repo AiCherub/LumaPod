@@ -15,8 +15,8 @@ android {
         applicationId = "com.lumapod"
         minSdk = 28
         targetSdk = 34
-        versionCode = 100
-        versionName = "1.0.0"
+        versionCode = 110
+        versionName = "1.1.0"
 
         val buildTime = ZonedDateTime.now()
             .format(DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss 'UTC'XXX"))

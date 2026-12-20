@@ -20,6 +20,36 @@ enum class BackendMode {
     EMBEDDED
 }
 
+enum class LatencyPreset(
+    val wire: String,
+    val defaultMs: Int,
+    @StringRes val labelRes: Int,
+    @StringRes val descRes: Int
+) {
+    LOW("low", 200, R.string.audio_latency_low_title, R.string.audio_latency_low_desc),
+    BALANCED("balanced", 500, R.string.audio_latency_balanced_title, R.string.audio_latency_balanced_desc),
+    STANDARD("standard", 1500, R.string.audio_latency_standard_title, R.string.audio_latency_standard_desc),
+    STABLE("stable", 2000, R.string.audio_latency_stable_title, R.string.audio_latency_stable_desc),
+    CUSTOM("custom", 700, R.string.audio_latency_custom_title, R.string.audio_latency_custom_desc);
+
+    companion object {
+        const val MIN_MS = 20
+        const val MAX_MS = 2000
+
+        fun fromWire(value: String?): LatencyPreset =
+            entries.firstOrNull { it.wire == value } ?: LOW
+
+        fun formatMs(ms: Int): String {
+            val safe = if (ms <= 0) LOW.defaultMs else ms
+            return when {
+                safe >= 1000 && safe % 1000 == 0 -> "${safe / 1000} s"
+                safe > 1000 -> String.format(java.util.Locale.US, "%.1f s", safe / 1000.0)
+                else -> "$safe ms"
+            }
+        }
+    }
+}
+
 enum class LightMode(
     val wire: String,
     @StringRes val labelRes: Int,
@@ -96,6 +126,12 @@ data class EngineSnapshot(
     val captureRunning: Boolean = false,
     val captureName: String = "",
     val captureError: String = "",
+    val latencyMode: LatencyPreset = LatencyPreset.LOW,
+    val latencyMs: Int = LatencyPreset.LOW.defaultMs,
+    val latencyCustomMs: Int = LatencyPreset.CUSTOM.defaultMs,
+    val receiverLatencyMs: Int = 0,
+    val stutterNotify: Boolean = true,
+    val stutterAlertSeq: Long = 0L,
     val devices: List<DeviceView> = emptyList(),
     val lightMode: LightMode = LightMode.ALBUM,
     val screenBeforeOff: Boolean = false,
@@ -282,6 +318,12 @@ fun parseSnapshotJson(obj: JSONObject?): EngineSnapshot {
         captureRunning = obj.optBoolean("captureRunning", false),
         captureName = obj.optString("captureName"),
         captureError = obj.optString("captureError"),
+        latencyMode = LatencyPreset.fromWire(obj.optString("latencyMode")),
+        latencyMs = obj.optInt("latencyMs", LatencyPreset.LOW.defaultMs).coerceIn(LatencyPreset.MIN_MS, LatencyPreset.MAX_MS),
+        latencyCustomMs = obj.optInt("latencyCustomMs", LatencyPreset.CUSTOM.defaultMs).coerceIn(LatencyPreset.MIN_MS, LatencyPreset.MAX_MS),
+        receiverLatencyMs = obj.optInt("receiverLatencyMs", 0).coerceAtLeast(0),
+        stutterNotify = obj.optBoolean("stutterNotify", true),
+        stutterAlertSeq = obj.optLong("stutterAlertSeq", 0L),
         devices = devices,
         lightMode = LightMode.fromWire(obj.optString("lightMode")),
         screenBeforeOff = obj.optBoolean("screenBeforeOff", false),

@@ -22,7 +22,9 @@ func TestOnlyTVCommands(t *testing.T) {
 		`{"action":"pin","text":"1111"}`,
 		`{"action":"password","text":"no prompt"}`,
 		`{"action":"customColors","colors":["xyz"]}`,
-		`{"action":"preset","presetId":"invalid"}`, `{`,
+		`{"action":"preset","presetId":"invalid"}`,
+		`{"action":"setLatency","latencyMode":"bogus"}`,
+		`{"action":"setLatency","latencyMode":"custom","latencyMs":5}`, `{`,
 	} {
 		if handle(controller, []byte(request)) == nil {
 			t.Errorf("accepted %q", request)
@@ -40,6 +42,8 @@ func TestOnlyTVCommands(t *testing.T) {
 		`{"action":"setLocale","text":""}`,
 		`{"action":"resume"}`,
 		`{"action":"lightMode","mode":"off"}`,
+		`{"action":"setLatency","latencyMode":"balanced"}`,
+		`{"action":"stutterNotify","enabled":false}`,
 		`{"action":"shutdown"}`,
 	} {
 		if err := handle(controller, []byte(request)); err != nil {
@@ -51,7 +55,8 @@ func TestOnlyTVCommands(t *testing.T) {
 		t.Fatal(err)
 	}
 	snap := again.Snapshot()
-	if snap.AutoConnectLast || snap.PresetID != "tide" || snap.LightMode != api.LightModeOff {
+	if snap.AutoConnectLast || snap.StutterNotify || snap.PresetID != "tide" || snap.LightMode != api.LightModeOff ||
+		snap.LatencyMode != api.LatencyBalanced || snap.LatencyMS != api.LatencyBalancedMS {
 		t.Fatalf("settings not restored: %+v", snap)
 	}
 }
