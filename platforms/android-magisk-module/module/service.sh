@@ -1,6 +1,7 @@
 #!/system/bin/sh
 MODDIR=${0%/*}
-APK=/system/app/LumaPod/LumaPod.apk
+MOD_APK="$MODDIR/system/app/LumaPod/LumaPod.apk"
+SYS_APK=/system/app/LumaPod/LumaPod.apk
 PKG=com.lumapod
 STATE=/data/adb/lumapod
 PATH="/system/bin:/system/xbin:/vendor/bin:${PATH:-}"
@@ -32,6 +33,7 @@ run_pm() {
 }
 
 controller_path_ok() {
+  ACTIVE_APK=
   _raw=$(run_pm path --user 0 "$PKG")
   case "$_raw" in
     *package:*) ;;
@@ -47,14 +49,17 @@ controller_path_ok() {
     case "$_line" in
       package:*)
         _cand=${_line#package:}
-        if [ "$_cand" = "$APK" ]; then
+        if [ "$_cand" = "$SYS_APK" ] && [ -f "$SYS_APK" ] && cmp -s "$MOD_APK" "$SYS_APK"; then
+          ACTIVE_APK=$_cand
           set +f
           IFS=$_ifs
           return 0
         fi
         # Also accept an identical APK installed in /data/app (e.g. user
-        # installed the matching standalone APK before flashing the module).
-        if [ -f "$_cand" ] && cmp -s "$MODDIR/system/app/LumaPod/LumaPod.apk" "$_cand"; then
+        # installed the matching standalone APK, or KernelSU without a
+        # metamodule installed it via the fallback path below).
+        if [ -f "$_cand" ] && cmp -s "$MOD_APK" "$_cand"; then
+          ACTIVE_APK=$_cand
           set +f
           IFS=$_ifs
           return 0
@@ -64,6 +69,47 @@ controller_path_ok() {
   done
   set +f
   IFS=$_ifs
+  return 1
+}
+
+pm_ready() {
+  _out=$(run_pm path android)
+  case "$_out" in
+    *package:*) return 0 ;;
+  esac
+  return 1
+}
+
+install_fallback_apk() {
+  _tmp=/data/local/tmp/lumapod-install.apk
+  rm -f "$_tmp"
+  # Redirect into /data/local/tmp so the staged file inherits shell_data_file
+  # rather than /data/adb's adb_data_file SELinux context.
+  if ! cat "$MOD_APK" >"$_tmp"; then
+    rm -f "$_tmp"
+    echo "Failed to stage fallback controller APK"
+    return 1
+  fi
+  chmod 644 "$_tmp"
+  _out=$(run_pm install -r --user 0 "$_tmp")
+  _rc=$?
+  rm -f "$_tmp"
+  echo "Fallback controller install (rc=$_rc): $_out"
+  case "$_out" in
+    *Success*) return 0 ;;
+  esac
+  if ! cat "$MOD_APK" >"$_tmp"; then
+    rm -f "$_tmp"
+    return 1
+  fi
+  chmod 644 "$_tmp"
+  _out=$(run_pm install -r "$_tmp")
+  _rc=$?
+  rm -f "$_tmp"
+  echo "Fallback controller install retry (rc=$_rc): $_out"
+  case "$_out" in
+    *Success*) return 0 ;;
+  esac
   return 1
 }
 
@@ -161,25 +207,45 @@ has_ipv4_route() {
 }
 
 while [ "$(getprop sys.boot_completed)" != 1 ]; do sleep 2; done
-# Accept only the controller actually mounted from this module.
-if [ ! -f "$APK" ] || ! cmp -s "$MODDIR/system/app/LumaPod/LumaPod.apk" "$APK"; then
-  echo "LumaPod system overlay unavailable"
+if [ ! -f "$MOD_APK" ]; then
+  echo "LumaPod module APK missing"
   exit 1
 fi
 
+OVERLAY_OK=0
+if [ -f "$SYS_APK" ] && cmp -s "$MOD_APK" "$SYS_APK"; then
+  OVERLAY_OK=1
+fi
+
+count=0
+while [ "$count" -lt 30 ] && ! pm_ready; do
+  count=$((count+1))
+  sleep 2
+done
+
 count=0
 APP_UID=
+ACTIVE_APK=
 LAST_PATH_OUT=
 LAST_UID_OUT=
+FALLBACK_TRIED=0
 while [ "$count" -lt 30 ]; do
   if controller_path_ok && resolve_app_uid; then
     break
   fi
+  if [ "$OVERLAY_OK" -eq 0 ] && [ "$FALLBACK_TRIED" -eq 0 ]; then
+    FALLBACK_TRIED=1
+    echo "System overlay unavailable; installing module controller APK via pm"
+    install_fallback_apk
+    if controller_path_ok && resolve_app_uid; then
+      break
+    fi
+  fi
   count=$((count+1))
   sleep 2
 done
-if [ "$count" -ge 30 ] || [ -z "$APP_UID" ]; then
-  echo "System controller not registered (path=[$LAST_PATH_OUT], uid=[$LAST_UID_OUT])"
+if [ "$count" -ge 30 ] || [ -z "$APP_UID" ] || [ -z "$ACTIVE_APK" ]; then
+  echo "System controller not registered (overlay=$OVERLAY_OK, path=[$LAST_PATH_OUT], uid=[$LAST_UID_OUT])"
   exit 1
 fi
 
@@ -191,11 +257,11 @@ while [ "$count" -lt 15 ] && ! has_ipv4_route; do
   sleep 1
 done
 
-echo "Starting lumapodd (uid=$APP_UID)"
+echo "Starting lumapodd (uid=$APP_UID, apk=$ACTIVE_APK)"
 # Retry transient boot failures, but never continually crash-loop.
 tries=0
 while [ "$tries" -lt 4 ] && [ ! -f "$MODDIR/disable" ] && [ ! -f "$MODDIR/remove" ]; do
-  "$MODDIR/lumapodd" "$APP_UID" "$APK" </dev/null && exit 0
+  "$MODDIR/lumapodd" "$APP_UID" "$ACTIVE_APK" </dev/null && exit 0
   tries=$((tries+1))
   sleep 10
 done
