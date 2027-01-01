@@ -551,10 +551,14 @@ func (s *Sender) onEventData(data []byte) {
 		if firstLine != "" {
 			s.info("event request %q", firstLine)
 		}
-		if eventBodyHook != nil {
-			body := append([]byte(nil), s.eventPlain[headEnd+4:total]...)
-			eventBodyHook(firstLine, contentType, body)
+		var eventBody []byte
+		if contentLen > 0 {
+			eventBody = append([]byte(nil), s.eventPlain[headEnd+4:total]...)
 		}
+		if eventBodyHook != nil {
+			eventBodyHook(firstLine, contentType, eventBody)
+		}
+		s.handleEventRequest(firstLine, contentType, eventBody)
 		s.eventPlain = s.eventPlain[total:]
 
 		resp := "RTSP/1.0 200 OK\r\nServer: " + serverUserAgent + "\r\n"
@@ -573,6 +577,69 @@ func (s *Sender) onEventData(data []byte) {
 		out := append([]byte{lp[0], lp[1]}, ct...)
 		_ = s.io.TCPSend(raopio.TCPEvent, out)
 	}
+}
+
+// handleEventRequest inspects receiver-initiated event-channel requests.
+// HomePod pushes an updateInfo binary plist whose txtAirPlay carries a
+// cid=<mac> entry ~600-700 ms before entering periodic AWDL off-channel scans
+// and removes cid= once AWDL finishes. Tracking that signal arms delayed
+// time-diversity redundancy ahead of the first dropped burst and disables it
+// once the radio settles.
+func (s *Sender) handleEventRequest(_, contentType string, body []byte) {
+	if len(body) == 0 || !strings.Contains(lowerASCII(contentType), "binary-plist") {
+		return
+	}
+	root, err := crypto.Decode(body)
+	if err != nil {
+		return
+	}
+	m, ok := root.(map[string]any)
+	if !ok {
+		return
+	}
+	if typ, _ := m["type"].(string); typ != "updateInfo" {
+		return
+	}
+	val, ok := m["value"].(map[string]any)
+	if !ok {
+		return
+	}
+	rawTXT, ok := val["txtAirPlay"].([]byte)
+	if !ok || len(rawTXT) == 0 {
+		return
+	}
+	hasCID := txtRecordHasKey(rawTXT, "cid=")
+	if hasCID == s.awdlActive {
+		return
+	}
+	s.awdlActive = hasCID
+	if hasCID {
+		s.awdlTailUntil = time.Time{}
+		s.info("receiver entered AWDL scan (cid active); enabling delayed redundancy")
+		return
+	}
+	s.awdlTailUntil = s.now().Add(awdlTailGrace)
+	s.info("receiver exited AWDL scan (cid cleared)")
+}
+
+// txtRecordHasKey walks a DNS-SD length-prefixed TXT blob for a key=value
+// entry starting with prefix (such as "cid=").
+func txtRecordHasKey(raw []byte, prefix string) bool {
+	for off := 0; off < len(raw); {
+		n := int(raw[off])
+		off++
+		if n == 0 {
+			continue
+		}
+		if off+n > len(raw) {
+			return false
+		}
+		if n > len(prefix) && string(raw[off:off+len(prefix)]) == prefix {
+			return true
+		}
+		off += n
+	}
+	return false
 }
 
 // onVolumePoll refreshes the receiver's own volume: AirPlay 2 receivers
@@ -733,11 +800,9 @@ func (s *Sender) beginPlayback(epoch time.Time) {
 	s.setState(StateStreaming)
 	s.timeout.disarm()
 	s.ptpWaitUntil = time.Time{}
-	if s.ptpClock != nil {
-		s.sync.interval = 100 * time.Millisecond
-	} else {
-		s.sync.interval = time.Second
-	}
+	// Native macOS AirPlay 2 sends 0xD7 every 1-2 s after the initial sync
+	// packet; 1 s matches that cadence without flooding the control channel.
+	s.sync.interval = time.Second
 	s.sendSyncPacket(true)
 	now := s.now()
 	s.sync.arm(now)

@@ -796,10 +796,10 @@ func TestDuplicatesFor(t *testing.T) {
 		sent, retransmits uint64
 		want              int
 	}{
-		{0, 0, 1},
+		{0, 0, 0},
 		{1000, 0, 0},
-		{1000, 1, 1},
-		{1000, 40, 2},
+		{1000, 1, 0},
+		{1000, 40, 0},
 	}
 	for _, c := range cases {
 		got := DuplicatesFor(Entry{LastSentBlocks: c.sent, LastRetransmits: c.retransmits})

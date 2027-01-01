@@ -147,10 +147,15 @@ func TestAP2TransientStreamsAndKeepsAlive(t *testing.T) {
 	r.step()
 	found := false
 	for _, pkt := range r.rx.syncPackets {
-		if len(pkt) >= 4 && pkt[0] == 0x80 && pkt[1] == 0xD6 {
-			got := uint16(pkt[2])<<8 | uint16(pkt[3])
-			if got != lost {
-				t.Fatalf("retransmit seq = %d, want %d", got, lost)
+		if len(pkt) >= 16 && pkt[0] == 0x80 && pkt[1] == 0xD6 {
+			gotLen := uint16(pkt[2])<<8 | uint16(pkt[3])
+			wantLen := uint16((len(pkt) - 4) / 4)
+			if gotLen != wantLen {
+				t.Fatalf("retransmit RTCP length = %d, want %d", gotLen, wantLen)
+			}
+			gotSeq := uint16(pkt[6])<<8 | uint16(pkt[7])
+			if gotSeq != lost {
+				t.Fatalf("retransmit inner seq = %d, want %d", gotSeq, lost)
 			}
 			found = true
 		}

@@ -66,9 +66,9 @@ func TestComboCloseRemembersTheSessionStats(t *testing.T) {
 	}
 }
 
-// TestComboPlanSizesCopiesPerMember pins the duplicate choice: a combo's
-// members use their own loss history, so a clean member sends one copy while
-// only a lossy member pays the extra copy.
+// TestComboPlanSizesCopiesPerMember pins that back-to-back duplicate copies
+// stay off for both clean and previously lossy members now that burst loss is
+// handled by on-demand delayed time-diversity redundancy in the sender.
 func TestComboPlanSizesCopiesPerMember(t *testing.T) {
 	h, key := linkCombo(t)
 	clean, _ := h.e.reg.Get(testDeviceID)
@@ -88,7 +88,7 @@ func TestComboPlanSizesCopiesPerMember(t *testing.T) {
 	if got := plan.members[0].duplicates; got != 0 {
 		t.Fatalf("clean member duplicates = %d, want 0", got)
 	}
-	if got := plan.members[1].duplicates; got != 2 {
-		t.Fatalf("lossy member duplicates = %d, want 2", got)
+	if got := plan.members[1].duplicates; got != 0 {
+		t.Fatalf("lossy member duplicates = %d, want 0", got)
 	}
 }

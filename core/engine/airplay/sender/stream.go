@@ -129,7 +129,12 @@ func (s *Sender) applyPause(paused bool) {
 	// A resume re-anchors the RTP time. Without a flush the receiver sees a
 	// timestamp jump with a continuous sequence and can leave its jitter
 	// buffer or PLC in a bad state (2026-11-25); the flush tells it to discard
-	// buffered audio before the next packet.
+	// buffered audio before the next packet. Clear the backlog index too so
+	// neither 0x55 retransmits nor delayed redundancy replay pre-pause frames.
+	for i := range s.backlogSeq {
+		s.backlogSeq[i] = -1
+		s.backlogRetransmits[i] = 0
+	}
 	s.sendFlush()
 	s.pacer.arm(now)
 	s.info("audio resumed at frame %d", s.framesSent)
@@ -281,9 +286,69 @@ func (s *Sender) sendAudioPacket() {
 	s.backlogSeq[slot] = int32(s.seq)
 	s.backlogRetransmits[slot] = 0
 
+	// During an AWDL off-channel scan or a retransmit burst, replay a packet
+	// from ~96-112 ms earlier out of the backlog. Separating the two copies in
+	// time bridges 50-104 ms wireless blackouts without re-encoding or adding
+	// overhead on clean links.
+	if s.delayedRedundancyActive(s.now()) {
+		if lag := s.delayedRedundancyLag(); lag > 0 {
+			prevSeq := s.seq - uint16(lag)
+			prevSlot := int(prevSeq) & (backlogSize - 1)
+			if s.backlogSeq[prevSlot] == int32(prevSeq) && len(s.backlog[prevSlot]) > 0 {
+				_ = s.io.UDPSend(raopio.UDPAudio, raopio.Endpoint{IP: s.hostIP, Port: s.serverPort}, s.backlog[prevSlot])
+			}
+		}
+	}
+
 	s.firstAudio = false
 	s.seq++
 	s.framesSent += framesPerPacket
+}
+
+func (s *Sender) delayedRedundancyActive(now time.Time) bool {
+	if s.awdlActive {
+		return true
+	}
+	if !s.awdlTailUntil.IsZero() && now.Before(s.awdlTailUntil) {
+		return true
+	}
+	if !s.burstRedundancyUntil.IsZero() && now.Before(s.burstRedundancyUntil) {
+		return true
+	}
+	return false
+}
+
+// delayedRedundancyLag returns how many packets back to replay during an AWDL
+// or burst-loss window. The lag stays wide enough to clear 50-104 ms wireless
+// off-channel dwells when latency permits, while leaving headroom before the
+// receiver's playout deadline so delayed copies still arrive on time.
+func (s *Sender) delayedRedundancyLag() int {
+	renderMS := s.receiverLatencyMS
+	if renderMS <= 0 {
+		renderMS = defaultRenderMarginMS
+	}
+	budgetMS := s.latencyMS - renderMS
+	availMS := budgetMS - delayedCopyHeadroomMS
+	minMS := minDelayedRedundancyLag * framesPerPacket * 1000 / raopRate
+	if availMS < minMS {
+		return 0
+	}
+	lag := availMS * raopRate / (framesPerPacket * 1000)
+	if lag > maxDelayedRedundancyLag {
+		lag = maxDelayedRedundancyLag
+	}
+	if lag < minDelayedRedundancyLag {
+		lag = minDelayedRedundancyLag
+	}
+	return lag
+}
+
+func (s *Sender) armBurstRedundancy(now time.Time) {
+	wasActive := s.delayedRedundancyActive(now)
+	s.burstRedundancyUntil = now.Add(burstRedundancyHold)
+	if !wasActive {
+		s.info("retransmit burst detected; enabling delayed redundancy for %s", burstRedundancyHold)
+	}
 }
 
 func (s *Sender) fillFrames(dst []int16) int {
@@ -345,9 +410,12 @@ func (s *Sender) sendSyncPacket(first bool) {
 		}
 		pkt[1] = 0xD7 // PTP-timed sync
 		binary.BigEndian.PutUint16(pkt[2:4], 6)
-		binary.BigEndian.PutUint32(pkt[4:8], now)
+		// Match native AirPlay 2 (and NTP 0xD4): bytes 4..7 carry the RTP
+		// timestamp currently rendering at network time (now - latency), and
+		// bytes 16..19 carry the RTP timestamp currently being queued (now).
+		binary.BigEndian.PutUint32(pkt[4:8], now-s.latency)
 		binary.BigEndian.PutUint64(pkt[8:16], network)
-		binary.BigEndian.PutUint32(pkt[16:20], now-s.latency)
+		binary.BigEndian.PutUint32(pkt[16:20], now)
 		binary.BigEndian.PutUint64(pkt[20:28], id)
 		if err := s.io.UDPSend(raopio.UDPControl, raopio.Endpoint{IP: s.hostIP, Port: s.controlPort}, pkt); err == nil {
 			s.lastSync = s.now()
@@ -398,6 +466,14 @@ func (s *Sender) onControlDatagram(dg []byte, from raopio.Endpoint) {
 		lostCount = maxRetransmitBurst
 	}
 	now := s.now()
+	if s.retxBurstStart.IsZero() || now.Sub(s.retxBurstStart) > retxBurstWindow {
+		s.retxBurstStart = now
+		s.retxBurstCount = 0
+	}
+	s.retxBurstCount += lostCount
+	if s.retxBurstCount >= retxBurstThreshold {
+		s.armBurstRedundancy(now)
+	}
 	budgetMS := s.latencyMS - s.receiverLatencyMS
 	if budgetMS < 40 {
 		budgetMS = 40
@@ -422,6 +498,9 @@ func (s *Sender) onControlDatagram(dg []byte, from raopio.Endpoint) {
 		}
 		ageMS := int(behind) * framesPerPacket * 1000 / raopRate
 		nearDeadline := behind > 0 && behind <= backlogSize && ageMS >= lateThresholdMS
+		if s.backlogRetransmits[slot] > 0 {
+			s.armBurstRedundancy(now)
+		}
 		if s.backlogRetransmits[slot] > 0 || nearDeadline {
 			s.lateRetransmits++
 		}
@@ -430,7 +509,10 @@ func (s *Sender) onControlDatagram(dg []byte, from raopio.Endpoint) {
 		}
 		resp := make([]byte, 4, 4+len(s.backlog[slot]))
 		resp[0], resp[1] = 0x80, 0xD6
-		binary.BigEndian.PutUint16(resp[2:4], seq)
+		// Standard RTCP word length (32-bit words following the 4-byte header),
+		// matching macOS AirPlay 2 0xD6 packets; the original RTP sequence is
+		// carried inside the embedded RTP header at resp[6:8].
+		binary.BigEndian.PutUint16(resp[2:4], uint16(len(s.backlog[slot])/4))
 		resp = append(resp, s.backlog[slot]...)
 		if err := s.io.UDPSend(raopio.UDPControl, from, resp); err == nil {
 			s.retransmits++

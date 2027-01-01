@@ -63,6 +63,11 @@ func (s *Sender) resetSessionCounters() {
 	s.ptpSyncSkips = 0
 	s.encryptFailStreak, s.sendFailStreak = 0, 0
 	s.retransmitWindowStart, s.retransmitBudget = time.Time{}, 0
+	s.awdlActive = false
+	s.awdlTailUntil = time.Time{}
+	s.retxBurstStart = time.Time{}
+	s.retxBurstCount = 0
+	s.burstRedundancyUntil = time.Time{}
 	s.lastSync = time.Time{}
 	s.wifi = WiFiMetrics{}
 }

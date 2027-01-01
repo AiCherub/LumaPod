@@ -44,10 +44,23 @@ const (
 	backlogSize          = 1024
 	// A receiver asks for a handful of packets after a loss. The burst cap and
 	// the per-second budget keep a forged 0x55 request from reflecting a large
-	// audio burst to an arbitrary address.
-	maxRetransmitBurst     = 32
+	// audio burst to an arbitrary address while still covering multi-hundred-ms
+	// Wi-Fi off-channel blackouts.
+	maxRetransmitBurst     = 64
 	retransmitWindowPeriod = time.Second
-	retransmitWindowBudget = 200
+	retransmitWindowBudget = 400
+	// Delayed time-diversity redundancy: when a receiver enters AWDL (signaled
+	// by cid= in updateInfo) or reports a burst of 0x55 losses, replay an
+	// already-encrypted packet from the backlog ~96-112 ms later so a 50-104 ms
+	// Wi-Fi off-channel dwell cannot drop both copies.
+	retxBurstWindow         = 250 * time.Millisecond
+	retxBurstThreshold      = 3
+	burstRedundancyHold     = 8 * time.Second
+	awdlTailGrace           = 2 * time.Second
+	minDelayedRedundancyLag = 4  // ~32 ms
+	maxDelayedRedundancyLag = 14 // ~112 ms
+	defaultRenderMarginMS   = 70
+	delayedCopyHeadroomMS   = 32
 	pacerInterval          = 8 * time.Millisecond
 	maxPacketsPerTick      = 16
 	pacerLagWarnStreak     = 5
@@ -386,6 +399,13 @@ type Sender struct {
 	// to one accepted peer per window.
 	retransmitWindowStart time.Time
 	retransmitBudget      int
+
+	// AWDL / burst-loss time-diversity redundancy state.
+	awdlActive           bool
+	awdlTailUntil        time.Time
+	retxBurstStart       time.Time
+	retxBurstCount       int
+	burstRedundancyUntil time.Time
 
 	npTitle, npArtist, npAlbum string
 	// mediaCover is the cover the receiver track-info push supplies. lampCover

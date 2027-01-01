@@ -317,11 +317,12 @@ type fakeReceiver struct {
 	eventResp     [][]byte
 	eventOpen     bool
 
-	audioKey    []byte
-	audioNonce  uint64
-	audioFrames []int16
-	audioSeqs   []uint16
-	audioTS     []uint32
+	audioKey     []byte
+	audioNonce   uint64
+	audioFrames  []int16
+	audioSeqs    []uint16
+	seenAudioSeq map[uint16]bool
+	audioTS      []uint32
 	audioMarker []byte
 	audioPkts   [][]byte
 	ap2Audio    bool
@@ -822,11 +823,16 @@ func (f *fakeReceiver) handleAudio(data []byte) {
 	}
 	seq := binary.BigEndian.Uint16(data[2:4])
 	f.audioSeqs = append(f.audioSeqs, seq)
-	if len(f.audioSeqs) > 1 && f.audioSeqs[len(f.audioSeqs)-2] == seq {
-		// A redundancy copy: record the wire packet, but do not decode it or
-		// advance the audio nonce, mirroring the receiver's sequence dedup.
+	if f.seenAudioSeq == nil {
+		f.seenAudioSeq = make(map[uint16]bool)
+	}
+	if f.seenAudioSeq[seq] {
+		// A redundancy copy (same-tick or delayed): record the wire packet,
+		// but do not decode it or advance the audio nonce, mirroring the
+		// receiver's sequence dedup.
 		return
 	}
+	f.seenAudioSeq[seq] = true
 	f.audioTS = append(f.audioTS, binary.BigEndian.Uint32(data[4:8]))
 	f.audioMarker = append(f.audioMarker, data[1])
 	payload := data[12:]

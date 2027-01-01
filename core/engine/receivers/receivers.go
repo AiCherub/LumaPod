@@ -337,23 +337,12 @@ func CachedDevice(e Entry, hasPassword bool) (device.Device, bool) {
 	return d, true
 }
 
-// DuplicatesFor picks the extra audio copies the next session should send.
-// A first session or a lossy one gets one extra copy, a clean one none, and
-// a session above 3% retransmits gets two.
-func DuplicatesFor(e Entry) int {
-	if e.LastSentBlocks == 0 {
-		return 1
-	}
-	ratio := float64(e.LastRetransmits) / float64(e.LastSentBlocks)
-	switch {
-	case ratio > 0.03:
-		return 2
-	case ratio > 0:
-		return 1
-	default:
-		return 0
-	}
-}
+// DuplicatesFor picks the extra back-to-back audio copies the next session
+// should send. Live captures showed LAN loss is dominated by 50-100 ms AWDL
+// off-channel blackouts, where same-tick copies drop together while doubling
+// airtime; the sender handles burst loss with on-demand delayed time-diversity
+// redundancy instead.
+func DuplicatesFor(e Entry) int { return 0 }
 
 // ClampedDelay brings a stored or user-entered delay into 0..MaxDelayMS.
 func ClampedDelay(ms int) int {
